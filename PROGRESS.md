@@ -27,6 +27,20 @@ Entri **terbaru di paling atas**. Setiap entri wajib memuat: tanggal · apa yang
 
 ## Log
 
+### 2026-12-01 · Sesi 77 — Jadikan Beranda atlas keputusan interaktif
+
+**Konteks** — Pengguna ingin Beranda punya identitas yang lebih kuat dan memberi pengalaman yang khas Jatinangor.
+
+**Keputusan** — Arah tipografis `name-as-monument` menonjolkan nama Jatinangor. Kanvas menggambar koridor dari data skematik proyek, dengan penanda peringkat yang terhubung ke daftar fase. Lokasi, anggaran, dan tautan alasan mengikuti hasil DSS aktif. Informasi metode diletakkan di bawah panel, setelah pengguna bisa mencoba keputusan.
+
+**File** — `07-webapp/app/page.tsx`, `app/globals.css`, `components/map/LandingAtlas.tsx`, dan pemeriksaan Beranda di `scripts/ui-{check,workflow}.mjs`.
+
+**Verifikasi** — `npm run verify`, lint statis desain, dan `git diff --check` lulus. Build produksi diperiksa di Chromium pada 1440, 768, 390, dan 360 px. Pemilihan fase melalui keyboard mengubah anggaran. Pemilihan penanda membuka fase yang sesuai dan memperbarui tautan alasan. Halaman tidak melebar.
+
+**Open items** — Publikasi Vercel belum diperiksa.
+
+---
+
 ### 2026-12-01 · Sesi 75 — Siapkan revisi webapp untuk GitHub
 
 **Konteks** — Pengguna meminta hasil revisi dikirim langsung ke GitHub.

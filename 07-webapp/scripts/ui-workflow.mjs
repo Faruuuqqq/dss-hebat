@@ -31,7 +31,7 @@ test("Beranda menunjukkan contoh simulasi dan navbar memuat empat tujuan", async
   const page = await openPage(t, "/");
   const mainNav = page.getByRole("navigation", { name: "Navigasi utama" });
   assert.deepEqual(await mainNav.getByRole("link").allTextContents(), ["Dashboard", "Data Kriteria", "Pembobotan", "Hasil"]);
-  assert.match(await page.getByRole("region", { name: "Contoh keputusan" }).innerText(), /Dataset Ilustratif[\s\S]*14,0[\s\S]*A3[\s\S]*A1/);
+  assert.match(await page.getByRole("region", { name: "Rencana pemasangan" }).innerText(), /Preset Jatinangor[\s\S]*14,0[\s\S]*Hegarmanah[\s\S]*Gang Kos Sayang/);
   await page.getByRole("link", { name: "Buka Dashboard" }).first().click();
   await page.waitForURL("**/dashboard");
   assert.match(await page.getByRole("region", { name: "Ringkasan keputusan" }).innerText(), /Fase 1[\s\S]*A3[\s\S]*A1[\s\S]*14,0[\s\S]*15,0/);

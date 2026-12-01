@@ -67,7 +67,7 @@ await page.screenshot({ path: ".shots/screen-0-landing.png", fullPage: true });
 chk(
   "judul beranda",
   (await page.locator("main h1").textContent())?.trim(),
-  "Prioritas CCTV untuk Jatinangor"
+  "Prioritas CCTV di Jatinangor"
 );
 chk("beranda tanpa toolbar dataset", (await page.locator(".toolbar").count()), 0);
 chk(
