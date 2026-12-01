@@ -23,7 +23,7 @@ export function SurveyScenarioControls() {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line py-3">
       <p className="text-sm text-ink-soft">Skenario aktif · <strong className="text-ink">{project?.name ??
-        (scenario ? "Skenario Saya" : datasetId === "naskah_uts" ? "Acuan Naskah UTS" : "Preset Jatinangor")}</strong>{!project && " · [SIMULASI]"}</p>
+        (scenario ? "Skenario Saya" : datasetId === "naskah_uts" ? "Acuan Naskah UTS" : "Preset Jatinangor")}</strong></p>
       <div className="flex flex-wrap gap-2">
         <button type="button" className="btn btn-secondary" disabled={!hydrated} aria-haspopup="dialog"
           onClick={() => show("create")}>Buat skenario</button>

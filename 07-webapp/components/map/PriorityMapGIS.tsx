@@ -75,20 +75,29 @@ export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: s
   const overlayGroupRef = useRef<L.LayerGroup | null>(null);
   const candidates = useRef(new Map<string, { marker: L.Marker; rank: number }>());
   const pendingPan = useRef(false);
+  const tileStats = useRef({ loaded: 0, failed: 0 });
 
   const [basemap, setBasemap] = useState<BasemapStyle>("minimalis");
   const [showBuffer, setShowBuffer] = useState<boolean>(true);
   const [tileUnavailable, setTileUnavailable] = useState(false);
+  const [tileRetry, setTileRetry] = useState(0);
+
+  const validAlternatives = dataset.alternatives.filter(
+    (alt) => alt.lat !== null && alt.lng !== null && Number.isFinite(alt.lat) && Number.isFinite(alt.lng),
+  );
+  const hasValidCoordinates = validAlternatives.length > 0;
 
   const revealSelection = useEffectEvent(() => {
     const map = mapRef.current;
     const alt = dataset.alternatives.find((item) => item.id === selectedAltId);
     if (!map || !alt || alt.lat === null || alt.lng === null) return;
+    if (!Number.isFinite(alt.lat) || !Number.isFinite(alt.lng)) return;
     if (!map.getContainer().clientWidth) {
       pendingPan.current = true;
       return;
     }
     pendingPan.current = false;
+    map.invalidateSize({ pan: false });
     const target = L.latLng(alt.lat, alt.lng);
     if (!map.getBounds().contains(target)) map.panTo(target, { animate: false });
   });
@@ -108,11 +117,34 @@ export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: s
   }, [activeMapMode, dataset.values]);
 
   function handleResetBounds() {
-    mapRef.current?.fitBounds(JATINANGOR_BOUNDS, { padding: [28, 28], animate: false });
+    const map = mapRef.current;
+    if (!map) return;
+    map.invalidateSize({ pan: false });
+    map.fitBounds(JATINANGOR_BOUNDS, { padding: [28, 28], animate: false });
+  }
+
+  /**
+   * Kembalikan kamera ke lokasi terpilih, atau ke seluruh kandidat bila tidak
+   * ada pilihan. Tidak pernah mengubah selection maupun skenario.
+   */
+  function handleRecenter() {
+    const map = mapRef.current;
+    if (!map || !hasValidCoordinates) return;
+    map.invalidateSize({ pan: false });
+    const selected = validAlternatives.find((alt) => alt.id === selectedAltId);
+    if (selected && selected.lat !== null && selected.lng !== null) {
+      map.setView([selected.lat, selected.lng], Math.max(map.getZoom(), 16), { animate: false });
+      return;
+    }
+    const bounds = L.latLngBounds(validAlternatives.map((alt) => [alt.lat as number, alt.lng as number]));
+    map.fitBounds(bounds, { padding: [48, 48], maxZoom: 17, animate: false });
   }
 
   function handleFocusCampus() {
-    mapRef.current?.fitBounds(CAMPUS_CORE_BOUNDS, { padding: [28, 28], animate: false });
+    const map = mapRef.current;
+    if (!map) return;
+    map.invalidateSize({ pan: false });
+    map.fitBounds(CAMPUS_CORE_BOUNDS, { padding: [28, 28], animate: false });
   }
 
   // Effect #1: Initialize Leaflet map instance once on mount and clean up on unmount
@@ -125,6 +157,7 @@ export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: s
       zoom: 15,
       zoomControl: false,
       keyboard: true,
+      scrollWheelZoom: false,
       inertia: false,
       zoomAnimation: false,
       fadeAnimation: false,
@@ -182,6 +215,8 @@ export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: s
     const oldTile = tileLayerRef.current;
     if (!map) return;
 
+    setTileUnavailable(false);
+    tileStats.current = { loaded: 0, failed: 0 };
     if (oldTile) {
       map.removeLayer(oldTile);
     }
@@ -192,13 +227,19 @@ export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: s
       maxZoom: cfg.maxZoom,
       errorTileUrl: FALLBACK_TILE_SVG,
     });
-    nextTile.on("tileerror", () => setTileUnavailable(true));
+    nextTile.on("tileerror", () => {
+      tileStats.current.failed += 1;
+      setTileUnavailable(true);
+    });
     nextTile.on("tileload", (event) => {
-      if (event.tile.getAttribute("src") !== FALLBACK_TILE_SVG || basemap === "offline") setTileUnavailable(false);
+      // Tile fallback juga memicu load; jangan anggap basemap pulih karenanya.
+      if (event.tile.currentSrc.startsWith("data:")) return;
+      tileStats.current.loaded += 1;
+      if (tileStats.current.loaded > tileStats.current.failed) setTileUnavailable(false);
     });
     nextTile.addTo(map).bringToBack();
     tileLayerRef.current = nextTile;
-  }, [basemap]);
+  }, [basemap, tileRetry]);
 
   // Effect #3: Re-render Vector Overlays (Roads, Coverage Buffers, Existing CCTV, Candidate Markers)
   useEffect(() => {
@@ -343,9 +384,13 @@ export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: s
     // Penanda kandidat bertahan saat pilihan berubah, termasuk ketika sedang difokuskan.
     dataset.alternatives.forEach((alt, idx) => {
       if (alt.lat === null || alt.lng === null) return;
+      if (!Number.isFinite(alt.lat) || !Number.isFinite(alt.lng)) return;
       const rank = result.topsis.rankings[idx];
       const cc = result.topsis.CC[idx];
       const value = dataset.values[alt.id];
+      const c9 = value?.c9 ?? 3;
+      const gap = value?.kriteria?.C7 ?? 200;
+      const cost = value?.biaya_rp ?? 0;
       const item = result.allocation.items.find((entry) => entry.alternatif_id === alt.id);
       const color = getNodeColor(alt.id);
 
@@ -382,7 +427,7 @@ export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: s
       const info = document.createElement("p");
       info.textContent = `Peringkat ${rank} · CC ${fmt(cc)} · ${formatPhase(item?.fase ?? null)}`;
       const technical = document.createElement("p");
-      technical.textContent = `Kesiapan C9 ${c9Status(value.c9)} · Jarak CCTV ${value.kriteria.C7} m · ${formatMillions(value.biaya_rp)}`;
+      technical.textContent = `Kesiapan C9 ${c9Status(c9)} · Jarak CCTV ${gap} m · ${formatMillions(cost)}`;
       popup.append(heading, info, technical);
 
       marker.on("click", () => activateMarker(alt.id, marker.getLatLng()));
@@ -407,6 +452,14 @@ export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: s
     function separateCandidates() {
       if (!map) return;
       const occupied: L.Point[] = [];
+      const size = map.getSize();
+      const margin = 26;
+      const clampOffset = (point: L.Point, offset: L.Point) => {
+        const target = point.add(offset);
+        const x = Math.min(Math.max(target.x, margin), Math.max(margin, size.x - margin));
+        const y = Math.min(Math.max(target.y, margin), Math.max(margin, size.y - margin));
+        return L.point(x - point.x, y - point.y);
+      };
       const ranked = [...candidates.current.values()].sort((a, b) => a.rank - b.rank);
       for (const { marker } of ranked) {
         const element = marker.getElement();
@@ -415,16 +468,17 @@ export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: s
         let offset = L.point(0, 0);
         const free = (position: L.Point) => occupied.every((other) => position.distanceTo(other) >= 42);
         if (!free(point)) {
-          for (let step = 0; step < 32; step += 1) {
+          for (let step = 0; step < 16; step += 1) {
             const angle = (step % 8) * Math.PI / 4;
-            const radius = (Math.floor(step / 8) + 1) * 42;
-            const trial = L.point(Math.round(Math.cos(angle) * radius), Math.round(Math.sin(angle) * radius));
+            const radius = Math.min(84, (Math.floor(step / 8) + 1) * 42);
+            const trial = clampOffset(point, L.point(Math.round(Math.cos(angle) * radius), Math.round(Math.sin(angle) * radius)));
             if (free(point.add(trial))) {
               offset = trial;
               break;
             }
           }
         }
+        offset = clampOffset(point, offset);
         occupied.push(point.add(offset));
         element.style.setProperty("--pin-x", `${offset.x}px`);
         element.style.setProperty("--pin-y", `${offset.y}px`);
@@ -464,8 +518,45 @@ export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: s
     revealSelection();
   }, [selectedAltId]);
 
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    requestAnimationFrame(() => map.invalidateSize({ pan: false }));
+  }, [pickMode, dataset.alternatives.length]);
+
   return (
       <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={handleRecenter}
+            disabled={!hasValidCoordinates}
+            aria-describedby="recenter-hint"
+            title={hasValidCoordinates
+              ? "Arahkan kamera ke lokasi terpilih atau seluruh kandidat"
+              : "Belum ada kandidat dengan koordinat valid"}
+          >
+            <svg viewBox="0 0 20 20" className="mr-1.5 h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <circle cx="10" cy="10" r="3.2" />
+              <path d="M10 1.8v3M10 15.2v3M1.8 10h3M15.2 10h3" strokeLinecap="round" />
+            </svg>
+            Pusatkan kembali
+          </button>
+        </div>
+        {pickMode && (
+          <span className="text-[11px] font-medium text-primary">
+            Mode pilih lokasi aktif — klik peta
+          </span>
+        )}
+      </div>
+      <p id="recenter-hint" className="text-[11px] text-ink-soft">
+        {hasValidCoordinates
+          ? "Memusatkan ke titik terpilih, atau menampilkan seluruh kandidat bila belum ada pilihan."
+          : "Pusatkan kembali nonaktif karena belum ada kandidat dengan koordinat valid."}
+      </p>
+
       {/* Kanvas peta */}
       <div
         className={`relative w-full overflow-hidden border border-line ${
@@ -474,7 +565,7 @@ export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: s
       >
         <div
           ref={mapContainerRef}
-          className={`h-[280px] w-full sm:h-[320px] lg:h-[500px] ${pickMode ? "cursor-crosshair" : ""}`}
+          className={`h-[320px] w-full sm:h-[380px] lg:h-[560px] ${pickMode ? "cursor-crosshair" : ""}`}
           role="region"
           aria-label="Peta GIS Interaktif Prioritas CCTV Jatinangor"
         />
@@ -487,9 +578,14 @@ export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: s
 
       </div>
       {tileUnavailable && basemap !== "offline" && (
-        <div className="flex flex-wrap items-center gap-2">
-          <p role="status" className="text-sm text-ink-soft">Peta dasar belum tersedia.</p>
-          <button type="button" className="btn btn-secondary" onClick={onOpenSchematic}>Buka peta skematik</button>
+        <div className="flex flex-wrap items-center gap-2 border border-line bg-sunken p-2.5" role="status">
+          <p className="text-sm text-ink-soft">
+            Peta dasar OSM gagal dimuat. Titik dan peringkat tetap berfungsi.
+          </p>
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => setTileRetry((value) => value + 1)}>
+            Coba lagi
+          </button>
+          <button type="button" className="btn btn-quiet btn-sm" onClick={onOpenSchematic}>Buka peta skematik</button>
         </div>
       )}
 

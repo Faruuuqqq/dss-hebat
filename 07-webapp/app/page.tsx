@@ -1,10 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { LandingAtlas } from "../components/map/LandingAtlas";
-import { formatMillions, formatPhase, pct, presetLabel } from "../lib/format";
-import { DATA_COLORS } from "../lib/palette";
 import { useDSS } from "../lib/store";
 
 const CONTEXT_STATS = [
@@ -25,170 +21,91 @@ const CONTEXT_STATS = [
   },
 ];
 
-const WORKFLOW_STEPS = [
+const METHOD_ITEMS = [
   {
-    title: "Input data",
-    body: "Catat nilai kriteria C1–C8, kesiapan teknis C9, dan estimasi biaya RAB tiap lokasi atau impor CSV.",
+    name: "AHP",
+    summary: "Menentukan tingkat kepentingan setiap faktor penilaian secara berpasangan.",
   },
   {
-    title: "Pembobotan",
-    body: "Tetapkan bobot kepentingan antarkriteria lewat perbandingan AHP dengan rasio konsistensi terjaga.",
+    name: "TOPSIS",
+    summary: "Membandingkan lokasi berdasarkan kriteria dan bobot untuk menyusun peringkat urgensi.",
   },
   {
-    title: "Perhitungan",
-    body: "TOPSIS menghitung jarak tiap lokasi terhadap solusi ideal untuk menghasilkan skor dan peringkat.",
+    name: "GIS",
+    summary: "Membantu memahami konteks lokasi secara spasial: koridor, simpul, dan sebaran kandidat.",
   },
   {
-    title: "Rekomendasi prioritas",
-    body: "Susun fase pemasangan (Fase 1, 2, dan 3) sesuai kesiapan lapangan dan plafon anggaran.",
+    name: "Perencanaan bertahap",
+    summary: "Mempertimbangkan urgensi, kesiapan teknis, dan anggaran saat menyusun rencana pemasangan.",
   },
 ];
 
-const EXPLORE_PATHS = [
+const WORKFLOW_STEPS = [
   {
-    role: "Peta & peringkat",
-    title: "Peta GIS & titik prioritas",
-    body: "Tinjau sebaran lokasi pada peta OpenStreetMap, radius cakupan 75 m, dan tambah segmen baru.",
-    href: "/dashboard",
-    cta: "Buka dashboard",
+    title: "Data lokasi",
+    body: "Kumpulkan kandidat titik dan nilai kriteria yang relevan, atau impor dari CSV.",
   },
   {
-    role: "Input & survei",
-    title: "Data kriteria & biaya",
-    body: "Periksa nilai C1–C9 tiap segmen, ubah hasil pengukuran lapangan, atau impor berkas CSV.",
-    href: "/kriteria",
-    cta: "Buka Data Kriteria",
+    title: "Pembobotan",
+    body: "Tentukan kepentingan antarfaktor lewat perbandingan berpasangan yang konsisten.",
   },
   {
-    role: "Hasil & alokasi",
-    title: "Peringkat & jadwal fase",
-    body: "Lihat skor TOPSIS, alasan mengapa suatu lokasi diprioritaskan, dan rincian alokasi per fase.",
-    href: "/hasil",
-    cta: "Lihat hasil & alokasi",
+    title: "Peringkat urgensi",
+    body: "Bandingkan lokasi terhadap solusi ideal untuk melihat urutan kebutuhan.",
   },
   {
-    role: "Simulasi anggaran",
-    title: "Bandingkan plafon skenario",
-    body: "Uji dampak kenaikan atau penurunan plafon per fase serta lihat sensitivitas bobot ±20%.",
-    href: "/perbandingan",
-    cta: "Bandingkan skenario",
+    title: "Rencana pemasangan",
+    body: "Susun fase pemasangan sesuai kesiapan teknis dan plafon anggaran.",
   },
 ];
 
 export default function LandingPage() {
-  const { dataset, result, scenario, project, c9MinFase1 } = useDSS();
-  const [choice, setChoice] = useState<{ dataset: typeof dataset; phase: number | null; id?: string }>();
-  const { allocation } = result;
+  const { project } = useDSS();
   const isDraft = Boolean(project && !project.ready);
-  const phases = Object.keys(allocation.subtotals).map(Number).sort((a, b) => a - b);
-  const hasUnallocated = allocation.excludedCount > 0;
-  const current = choice?.dataset === dataset ? choice : undefined;
-  const phase = current ? current.phase : phases[0] ?? null;
-  const rows = allocation.items.filter((item) => item.fase === phase);
-  const selectedId = current?.id ?? rows[0]?.alternatif_id;
-
-  const atlasPoints = useMemo(() => result.topsis.sortedIndices.map((index) => ({
-    alternative: dataset.alternatives[index],
-    rank: result.topsis.rankings[index],
-  })), [dataset.alternatives, result.topsis]);
-  const phaseIds = new Set(rows.map((item) => item.alternatif_id));
-
-  const weights = result.ahp.weights;
-  const clusterGroups = [
-    {
-      name: "Risiko",
-      tone: DATA_COLORS.danger,
-      share: (weights.C1 ?? 0) + (weights.C3 ?? 0),
-      codes: "C1 Kerawanan · C3 Defisiensi penerangan",
-      summary: "Menangkap rekam jejak insiden dan kondisi gelap jalan permukiman pada malam hari.",
-    },
-    {
-      name: "Paparan Aktivitas",
-      tone: DATA_COLORS.accentInk,
-      share: (weights.C2 ?? 0) + (weights.C5 ?? 0) + (weights.C8 ?? 0),
-      codes: "C2 Mobilitas malam · C5 Kepadatan kos · C8 POI rentan",
-      summary: "Mengukur intensitas pejalan malam, jumlah penghuni indekos, dan fasilitas vital radius 150 m.",
-    },
-    {
-      name: "Karakteristik Spasial",
-      tone: DATA_COLORS.ink,
-      share: (weights.C4 ?? 0) + (weights.C6 ?? 0) + (weights.C7 ?? 0),
-      codes: "C4 Coverage · C6 Simpul jalan · C7 Jarak CCTV terdekat",
-      summary: "Menilai efektivitas sudut pandang kamera, jumlah cabang simpang, dan area blank spot.",
-    },
-    {
-      name: "Kendala & Anggaran",
-      tone: DATA_COLORS.warn,
-      share: null as number | null,
-      codes: `C9 Kelayakan ≥ ${c9MinFase1}/5 · Plafon ${formatMillions(allocation.plafonPerFase)}/fase`,
-      summary: "Menyaring kesiapan tiang/listrik serta membagi pemasangan ke Fase 1, 2, atau 3 sesuai pagu.",
-    },
-  ];
-
-  function selectPoint(id: string) {
-    const item = allocation.items.find(({ alternatif_id }) => alternatif_id === id);
-    if (item) setChoice({ dataset, phase: item.fase, id });
-  }
-
   const dashboardUrl = isDraft ? "/dashboard#data-survei" : "/dashboard";
 
   return (
     <div className="landing">
       <div className="landing-frame">
-        {/* 1. Hero section — Perkenalan SiPrioCCTV */}
+        {/* 1. Hero section — Perkenalan SiPrioCCTV + Gambar Jatinangor */}
         <section aria-labelledby="hero-title" className="landing-hero">
-          <h1 id="hero-title" className="landing-title">
-            <span>Prioritas CCTV di{" "}</span>
-            <strong>Jatinangor</strong>
-          </h1>
-          <div className="landing-intro">
-            <p>
-              Sistem pendukung keputusan untuk memetakan kebutuhan, membandingkan lokasi, dan menentukan titik CCTV
-              yang paling mendesak dipasang di permukiman mahasiswa Jatinangor sesuai anggaran.
-            </p>
-            <Link href={dashboardUrl} className="btn btn-primary">{isDraft ? "Lanjutkan draf" : "Buka dashboard"}</Link>
+          <div>
+            <h1 id="hero-title" className="landing-title">
+              <span>Prioritas CCTV di{" "}</span>
+              <strong>Jatinangor</strong>
+            </h1>
+            <div className="mt-6 max-w-2xl space-y-5">
+              <p className="text-[16px] leading-relaxed text-ink">
+                SIPRIO CCTV membantu Anda mengevaluasi alternatif berdasarkan kriteria yang dipilih, mengolah penilaian,
+                dan menyajikan hasil rekomendasi sebagai bahan pertimbangan dalam mengambil keputusan.
+              </p>
+              <div>
+                <Link href={dashboardUrl} className="btn btn-primary">
+                  Buka Dashboard
+                </Link>
+              </div>
+            </div>
           </div>
+
+          <figure className="overflow-hidden border border-line bg-surface">
+            {/* eslint-disable-next-line @next/next/no-img-element -- aset ilustrasi lokal tim, sudah berukuran tetap */}
+            <img
+              src="/images/jatinangor-hero.jpg"
+              alt="Ilustrasi koridor jalan permukiman mahasiswa Jatinangor dengan bangunan kos, pejalan kaki, dan kendaraan"
+              width={1376}
+              height={768}
+              className="aspect-[43/24] h-auto w-full bg-sunken object-cover"
+              decoding="async"
+              loading="eager"
+              fetchPriority="high"
+            />
+            <figcaption className="border-t border-line bg-ground px-3 py-2 font-mono text-[11px] text-ink-soft">
+              Ilustrasi aset lokal tim · bukan foto lapangan · Kecamatan Jatinangor, Sumedang
+            </figcaption>
+          </figure>
         </section>
 
-        {isDraft ? <section className="landing-draft" aria-labelledby="landing-draft-title">
-          <h2 id="landing-draft-title">{project?.name}</h2>
-          <p>Hitung prioritas dari data surveimu untuk melihat peta dan rencana pemasangan.</p>
-        </section> : <section className="landing-board" data-ui aria-labelledby="contoh-keputusan">
-          <LandingAtlas points={atlasPoints} phaseIds={phaseIds} selectedId={selectedId} onSelect={selectPoint} />
-          <div className="landing-ledger">
-            <header>
-              <h2 id="contoh-keputusan">Rencana pemasangan</h2>
-              <p className="landing-source"><span>[SIMULASI]</span> {project?.name ?? (scenario ? "Skenario Saya" : dataset.id === "ilustratif" ? "Preset Jatinangor" : presetLabel(dataset.id))}</p>
-            </header>
-            <div className="landing-phases" role="group" aria-label="Pilih fase pemasangan">
-              {phases.map((value) => <button key={value} type="button" aria-pressed={phase === value}
-                onClick={() => setChoice({ dataset, phase: value })}>Fase {value}</button>)}
-              {hasUnallocated && <button type="button" aria-pressed={phase === null}
-                onClick={() => setChoice({ dataset, phase: null })}>Belum teralokasi</button>}
-            </div>
-
-            {phase !== null && <dl className="landing-budget" aria-live="polite">
-              <div><dt>Terpakai</dt><dd>{formatMillions(allocation.subtotals[phase] ?? 0)}</dd></div>
-              <div><dt>Sisa plafon</dt><dd>{formatMillions(allocation.remainingBudget[phase] ?? allocation.plafonPerFase)}</dd></div>
-            </dl>}
-
-            <ul className="landing-sites" aria-label={formatPhase(phase)}>
-              {rows.map((item) => <li key={item.alternatif_id}>
-                <button type="button" aria-pressed={selectedId === item.alternatif_id} onClick={() => selectPoint(item.alternatif_id)}>
-                  <span className="landing-rank" aria-label={`Peringkat ${item.ranking}`}>{item.ranking}</span>
-                  <span>{item.nama_segmen}</span>
-                  <span className="landing-cost">{formatMillions(item.biaya_rp)}</span>
-                </button>
-              </li>)}
-            </ul>
-            {!rows.length && <p className="text-ink-soft">Belum ada titik untuk ditampilkan.</p>}
-            {selectedId && <Link className="landing-details" href={`/hasil?segmen=${encodeURIComponent(selectedId)}#alasan-prioritas`}>
-              Lihat alasan lokasi terpilih
-            </Link>}
-          </div>
-        </section>}
-
-        {/* 2. Latar Belakang — Mengapa SiPrioCCTV Dibutuhkan? */}
+        {/* 2. Latar Belakang — Permasalahan yang Diselesaikan */}
         <section id="latar-belakang" className="landing-section mt-10" aria-labelledby="landing-background-title">
           <div className="landing-split">
             <div className="landing-split-copy">
@@ -214,16 +131,20 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 3. Tentang Sistem — Apa Itu SiPrioCCTV? */}
+        {/* 3. Tentang Sistem — Apa Itu SIPRIO CCTV? */}
         <section id="tentang" className="landing-section" aria-labelledby="landing-about-title">
           <div className="landing-split">
             <div className="landing-split-copy">
-              <h2 id="landing-about-title">Apa itu SiPrioCCTV?</h2>
+              <h2 id="landing-about-title">Apa itu SIPRIO CCTV?</h2>
               <p>
-                SiPrioCCTV adalah Sistem Pendukung Keputusan (<em>Decision Support System</em>) yang membantu pemerintah
+                SIPRIO CCTV adalah Sistem Pendukung Keputusan (<em>Decision Support System</em>) yang membantu pemerintah
                 desa, pengelola kawasan, dan tim kampus menyusun prioritas titik pemasangan CCTV secara terukur—bukan
                 berdasarkan tebakan. Setiap kandidat dinilai berdasarkan tingkat risiko, kepadatan aktivitas, kondisi
                 spasial, kesiapan tiang/listrik, dan biaya.
+              </p>
+              <p className="mt-3 border-l-2 border-accent bg-surface px-3 py-2 text-[13px] leading-relaxed text-ink-soft">
+                Sistem ini merupakan prototipe akademik. Contoh data pada aplikasi bersifat ilustratif; hasil
+                rekomendasi bergantung pada data dan bobot yang Anda masukkan.
               </p>
             </div>
             <div className="landing-hairline-grid md:grid-cols-2">
@@ -238,13 +159,12 @@ export default function LandingPage() {
               </article>
               <article className="landing-hairline-card">
                 <div>
-                  <h3 className="text-sm font-semibold text-ink">Status [SIMULASI] per segmen</h3>
+                  <h3 className="text-sm font-semibold text-ink">Evaluasi transparan &amp; dapat disesuaikan</h3>
                   <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
-                    Nilai C1–C9 dan biaya RAB pada segmen kandidat awal merupakan estimasi terdokumentasi sampai survei
-                    lapangan dan penawaran pemasangan dimasukkan.
+                    Seluruh kriteria, bobot penilaian, hingga plafon anggaran per fase dapat ditinjau dan diuji ulang
+                    menggunakan data survei lapangan Anda sendiri di dalam dashboard.
                   </p>
                 </div>
-                <Link href="/kriteria" className="landing-card-link">Periksa &amp; ubah data segmen</Link>
               </article>
             </div>
           </div>
@@ -252,34 +172,20 @@ export default function LandingPage() {
 
         {/* 4. Metode Pengambilan Keputusan */}
         <section id="metode-keputusan" className="landing-section" aria-labelledby="landing-decision-method-title">
-          <div className="landing-section-head">
-            <div>
-              <h2 id="landing-decision-method-title">Metode pengambilan keputusan: AHP &amp; TOPSIS</h2>
-              <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-soft">
-                <strong>AHP</strong> (<em>Analytical Hierarchy Process</em>) digunakan untuk memberi bobot kepentingan
-                pada delapan kriteria urgensi (C1–C8), sedangkan <strong>TOPSIS</strong> mengurutkan lokasi kandidat
-                berdasarkan kedekatannya dengan profil titik ideal. Kelayakan teknis (C9) dan biaya kemudian membagi
-                hasil peringkat ke dalam fase anggaran.
-              </p>
-            </div>
-            <Link href="/ahp" className="landing-card-link">Lihat &amp; ubah bobot AHP</Link>
+          <div>
+            <h2 id="landing-decision-method-title">Metode pengambilan keputusan</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-soft">
+              SIPRIO CCTV menggabungkan pembobotan faktor, perbandingan lokasi, konteks spasial, dan perencanaan
+              anggaran. Rincian perhitungan tersedia di dalam dashboard, bukan di halaman pengantar ini.
+            </p>
           </div>
           <div className="landing-hairline-grid landing-clusters-grid mt-6">
-            {clusterGroups.map((cluster) => (
-              <article key={cluster.name} className="landing-hairline-card">
+            {METHOD_ITEMS.map((item) => (
+              <article key={item.name} className="landing-hairline-card">
                 <div>
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="landing-card-kicker">
-                      <i style={{ background: cluster.tone }} aria-hidden="true" />
-                      {cluster.name}
-                    </h3>
-                    {cluster.share !== null && (
-                      <span className="tnum text-sm font-bold text-ink">{pct(cluster.share, 1)}</span>
-                    )}
-                  </div>
-                  <p className="mt-2 text-[13px] font-semibold text-ink-soft">{cluster.codes}</p>
+                  <h3 className="landing-card-kicker">{item.name}</h3>
                 </div>
-                <p className="text-[13px] leading-relaxed text-ink-soft">{cluster.summary}</p>
+                <p className="text-[13px] leading-relaxed text-ink-soft">{item.summary}</p>
               </article>
             ))}
           </div>
@@ -300,27 +206,15 @@ export default function LandingPage() {
 
         {/* 6. CTA — Mulai Eksplorasi */}
         <section id="eksplorasi" className="landing-section" aria-labelledby="landing-explore-title">
-          <div className="landing-section-head">
+          <div className="landing-cta-band border-t-0 py-0">
             <div>
-              <h2 id="landing-explore-title">Mulai eksplorasi</h2>
+              <h2 id="landing-explore-title" className="headline text-ink">Mulai eksplorasi</h2>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-                Masuk ke dashboard atau pilih langsung modul yang ingin Anda periksa—mulai dari peta lokasi, data
-                kriteria, hasil pemeringkatan, hingga simulasi perubahan anggaran.
+                Masuk ke dashboard untuk melihat peta prioritas, mengelola data kriteria, menyesuaikan bobot, serta
+                menyusun rencana pemasangan CCTV sesuai anggaran.
               </p>
             </div>
-            <Link href={dashboardUrl} className="btn btn-primary">{isDraft ? "Lanjutkan draf" : "Buka dashboard"}</Link>
-          </div>
-          <div className="landing-hairline-grid landing-paths-grid mt-6">
-            {EXPLORE_PATHS.map((item) => (
-              <article key={item.href} className="landing-hairline-card">
-                <div>
-                  <p className="text-[13px] font-semibold text-primary">{item.role}</p>
-                  <h3 className="mt-1.5 text-base font-semibold text-ink">{item.title}</h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">{item.body}</p>
-                </div>
-                <Link href={item.href} className="landing-card-link">{item.cta}</Link>
-              </article>
-            ))}
+            <Link href={dashboardUrl} className="btn btn-primary">Buka Dashboard</Link>
           </div>
         </section>
       </div>

@@ -15,7 +15,14 @@ export function AllocationSummary({ allocation, title }: { allocation: PhaseAllo
       </h2>
 
       {phases.length === 0 && (
-        <p className="mt-3 text-[14px] text-ink-soft">Belum ada segmen yang dapat dialokasikan.</p>
+        <p className="mt-3 text-[14px] text-ink-soft">
+          Belum ada segmen yang dapat dialokasikan dengan plafon dan ambang kesiapan saat ini. Naikkan plafon per fase atau tinjau kesiapan teknis (C9).
+        </p>
+      )}
+      {phases.length > 0 && !phases.includes(1) && (
+        <p className="mt-3 border border-line bg-sunken p-3 text-[13px] text-ink-soft">
+          Fase 1 kosong karena belum ada lokasi yang memenuhi ambang kesiapan C9 dan plafon fase pertama.
+        </p>
       )}
 
       <div className="mt-4 grid gap-3 sm:grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))]">
@@ -35,16 +42,27 @@ export function AllocationSummary({ allocation, title }: { allocation: PhaseAllo
               </h3>
               <p className="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums">
                 <strong className="data-score">{formatMillions(spent)}</strong>
-                <span className="text-ink-soft">Sisa {formatMillions(remainingBudget[phase])}</span>
+                <span className="text-ink-soft">dari plafon {formatMillions(plafonPerFase)}</span>
               </p>
+              <p className="text-[12px] text-ink-soft">Sisa anggaran fase ini: {formatMillions(remainingBudget[phase])}</p>
               <div className="bar" aria-hidden="true">
                 <div style={{ width: usedPercent + "%", background: tone, height: "100%" }} />
               </div>
-              <ul className="space-y-2 border-t border-line-soft pt-2 text-[12px] text-ink">
+              <ul className="divide-y divide-line-soft border-t border-line-soft pt-1 text-[13px] text-ink">
                 {items.filter((item) => item.fase === phase).map((item) => (
-                  <li key={item.alternatif_id}>
-                    {item.alternatif_id} · {item.nama_segmen} · {formatMillions(item.biaya_rp)}
-                    {item.warning && <p className="mt-1 text-sm text-warn">{item.warning}</p>}
+                  <li key={item.alternatif_id} className="py-2.5">
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+                      <span className="font-medium text-ink">{item.alternatif_id} · {item.nama_segmen}</span>
+                      <span className="tnum font-semibold text-ink">{formatMillions(item.biaya_rp)}</span>
+                    </div>
+                    {item.warning && (
+                      <div className="mt-2 flex flex-wrap items-start gap-2 border-l-2 border-warn bg-sunken px-2.5 py-1.5">
+                        <span className="chip chip-warn shrink-0">Bersyarat</span>
+                        <p className="text-[12px] leading-relaxed text-ink-soft">
+                          {item.warning} Kesiapan teknis perlu dipenuhi sebelum pemasangan.
+                        </p>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

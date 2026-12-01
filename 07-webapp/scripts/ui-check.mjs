@@ -83,7 +83,8 @@ await page.screenshot({ path: ".shots/screen-1-dashboard.png", fullPage: true })
 
 chk("judul dashboard", (await page.locator("main h1").textContent())?.trim(), "Prioritas CCTV Jatinangor");
 const pageText = await page.innerText("main");
-chk("daftar peringkat memuat 5 segmen", (await page.locator(".ranking-list li").count()), 5);
+chk("daftar ringkas hanya Fase 1", (await page.locator("#panel-peringkat .ranking-list li").count()), 2);
+chk("modal lengkap memuat 5 segmen", (await page.locator("dialog .ranking-list li").count()), 5);
 chk("KPI urgensi tertinggi A3", pageText.includes("A3") && pageText.includes("0,7674"), true);
 chk("status simulasi terlihat", pageText.includes("[SIMULASI]"), true);
 chk("KPI anggaran Fase 1", pageText.includes("Rp14,0 jt"), true);
@@ -92,19 +93,19 @@ chk("peringkat 1 A3 di daftar", pageText.includes("A3") && pageText.includes("Pe
 chk("peta prioritas termuat", (await page.locator(".leaflet-container").count()) > 0, true);
 
 // Test map mode switch
-await page.getByRole("button", { name: "Kesiapan teknis (C9)" }).click();
+await page.selectOption("#map-mode-select", "c9");
 await page.waitForTimeout(200);
-await page.getByRole("button", { name: "Urgensi" }).click();
+await page.selectOption("#map-mode-select", "urgensi");
 await page.waitForTimeout(200);
 
 console.log("\n=== 2. Layar Data Kriteria (/kriteria) ===");
 await page.goto(`${BASE}/kriteria`, { waitUntil: "networkidle" });
 await page.screenshot({ path: ".shots/screen-2-kriteria.png", fullPage: true });
 
-chk("judul kriteria", (await page.locator("main h1").textContent())?.trim(), "Edit Nilai Kriteria");
+chk("judul kriteria", (await page.locator("main h1").textContent())?.trim(), "Masukkan data lokasi");
 const kriteriaText = await page.innerText("main");
-chk("tabel matriks keputusan", kriteriaText.includes("Matriks keputusan"), true);
-chk("sumber data ditampilkan", kriteriaText.includes("Sumber data & status"), true);
+chk("tabel matriks keputusan", kriteriaText.includes("Matriks kriteria"), true);
+chk("nilai C1–C8 dijelaskan", kriteriaText.includes("Nilai C1–C8"), true);
 
 // Click row to change selection
 await page.locator("table tbody tr").nth(1).click();
@@ -115,11 +116,11 @@ console.log("\n=== 3. Layar Pembobotan AHP (/ahp) ===");
 await page.goto(`${BASE}/ahp`, { waitUntil: "networkidle" });
 await page.screenshot({ path: ".shots/screen-3-ahp.png", fullPage: true });
 
-chk("judul ahp", (await page.locator("main h1").textContent())?.trim(), "Pembobotan AHP Multi-Stakeholder");
+chk("judul ahp", (await page.locator("main h1").textContent())?.trim(), "Tentukan tingkat kepentingan");
 const ahpText = await page.innerText("main");
 chk("matriks klaster tampil", ahpText.includes("Matriks perbandingan klaster"), true);
 chk("kuesioner responden tampil", ahpText.includes("Simulasi responden"), true);
-chk("bobot global tampil", ahpText.includes("Bobot global kriteria"), true);
+chk("bobot global tampil", ahpText.includes("Bobot kriteria aktif"), true);
 
 // Switch tab G1 Pemda
 await page.getByRole("tab", { name: /G1/ }).click();
@@ -131,9 +132,9 @@ console.log("\n=== 4. Layar Hasil & Anggaran (/hasil) ===");
 await page.goto(`${BASE}/hasil`, { waitUntil: "networkidle" });
 await page.screenshot({ path: ".shots/screen-4-hasil.png", fullPage: true });
 
-chk("judul hasil", (await page.locator("main").getByRole("heading", { level: 1 }).innerText()).trim(), "Hasil TOPSIS & Alokasi Anggaran");
+chk("judul hasil", (await page.locator("main").getByRole("heading", { level: 1 }).innerText()).trim(), "Peringkat kebutuhan & rencana pemasangan");
 const hasilText = await page.innerText("main");
-chk("tabel TOPSIS tampil", hasilText.includes("Peringkat urgensi dan fase"), true);
+chk("tabel TOPSIS tampil", hasilText.includes("Peringkat kebutuhan CCTV (TOPSIS)"), true);
 chk("A3 peringkat 1", hasilText.includes("A3 Persimpangan Hegarmanah"), true);
 chk("kartu alokasi fase 1", await page.getByRole("heading", { name: /Fase 1 · Segera/i }).isVisible(), true);
 chk("input plafon tampil", await page.getByLabel("Plafon per fase dalam Rupiah").isVisible(), true);
@@ -153,7 +154,7 @@ await page.screenshot({ path: ".shots/screen-6-sensitivitas.png", fullPage: true
 
 chk("judul sensitivitas", (await page.locator("main h1").textContent())?.trim(), "Uji Sensitivitas Bobot");
 const sensText = await page.innerText("main");
-chk("skenario chip tampil", sensText.includes("C1 Kerawanan"), true);
+chk("skenario chip tampil", sensText.includes("C1 Riwayat kerawanan"), true);
 chk("tabel ringkasan 16 skenario", sensText.includes("Ringkasan 16 skenario"), true);
 
 // Click -20%

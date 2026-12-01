@@ -1,3 +1,9 @@
+/**
+ * SKRIP LAMA (arsip): menargetkan UI sebelum revisi addendum.
+ * Tidak dijalankan oleh `npm run test:workflow` / `test:scenario`.
+ * Acceptance aktif ada di scripts/ui-addendum.mjs, ui-guided-flow.mjs,
+ * workflow-check.mts, dan scenario-check.mts.
+ */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { after, test } from "node:test";
@@ -339,6 +345,9 @@ test("impor CSV memvalidasi berkas dan baru mengubah skenario setelah konfirmasi
   await preview.waitFor();
   assert.match(await preview.innerText(), /A3[\s\S]*21[\s\S]*7\.500\.000/);
   assert.equal(await field.inputValue(), "15");
+  const apply = page.getByRole("button", { name: "Terapkan ke skenario" });
+  assert.equal(await apply.isDisabled(), true);
+  await page.getByRole("checkbox", { name: /menimpa nilai kriteria/i }).check();
   await page.getByRole("button", { name: "Terapkan ke skenario" }).click();
   assert.equal(await field.inputValue(), "21");
   assert.match(await page.getByRole("region", { name: "Sumber data & status" }).innerText(), /Impor CSV[\s\S]+Tanggal input/i);

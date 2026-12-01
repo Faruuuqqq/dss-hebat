@@ -6,14 +6,18 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { emptyDraft, KRITERIA_URGENSI, validCriterionValue, type SegmentDraft } from "../lib/scenario";
 import { fmt, parseNumber } from "../lib/format";
 import { useDSS } from "../lib/store";
+import type { Alternative } from "../lib/engine/types";
+import { toPointDraft } from "../lib/survey-project";
+import { CriteriaCsvImport } from "./CriteriaCsvImport";
 import { SurveyPointForm } from "./SurveyPointForm";
 
 export function SurveyWorkbench({ criteriaPage = false }: { criteriaPage?: boolean }) {
   const router = useRouter();
-  const { project, savedProjects, setProjectBudget, putProjectPoint, removeProjectPoint, calculateProject, saveProject, storageError, result } = useDSS();
+  const { project, dataset, savedProjects, setProjectBudget, putProjectPoint, removeProjectPoint, calculateProject, saveProject, storageError, result } = useDSS();
   const [editing, setEditing] = useState<SegmentDraft | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [name, setName] = useState(project?.name ?? "");
+  const [showImport, setShowImport] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const add = useRef<HTMLButtonElement>(null);
   const errorHeading = useRef<HTMLHeadingElement>(null);
@@ -36,6 +40,30 @@ export function SurveyWorkbench({ criteriaPage = false }: { criteriaPage?: boole
   const activeProject = project;
   const hasSavedVersion = savedProjects.some((entry) => entry.id === activeProject.id);
   const allocations = new Map(result.allocation.items.map((item) => [item.alternatif_id, item]));
+  const csvAlternatives: Alternative[] = activeProject.points.map((point) => {
+    const lat = Number(point.lat);
+    const lng = Number(point.lng);
+    return {
+      id: point.id,
+      nama_segmen: point.nama_segmen,
+      tipe_segmen: point.tipe_segmen,
+      desa: point.desa,
+      lat: point.lat.trim() && Number.isFinite(lat) ? lat : null,
+      lng: point.lng.trim() && Number.isFinite(lng) ? lng : null,
+      karakteristik: "",
+    };
+  });
+
+  function applyCsv(values: Record<string, { kriteria: Record<string, number>; c9: number; biaya_rp: number }>) {
+    let applied = false;
+    for (const [id, value] of Object.entries(values)) {
+      const alt = csvAlternatives.find((item) => item.id === id);
+      if (!alt) continue;
+      putProjectPoint(toPointDraft(alt, value));
+      applied = true;
+    }
+    return applied;
+  }
 
   function addPoint(event: MouseEvent<HTMLButtonElement>) {
     opener.current = event.currentTarget;
@@ -69,8 +97,27 @@ export function SurveyWorkbench({ criteriaPage = false }: { criteriaPage?: boole
               activeProject.calculated ? "Data berubah · Hitung ulang" : "Draf · Belum dihitung"}
           </p>
         </div>
-        <button ref={add} type="button" className="btn btn-secondary" aria-haspopup="dialog" onClick={addPoint}>Tambah titik</button>
+        <div className="flex flex-wrap gap-2">
+          {criteriaPage && activeProject.points.length > 0 && (
+            <button type="button" className="btn btn-quiet" aria-expanded={showImport} onClick={() => setShowImport((open) => !open)}>
+              {showImport ? "Tutup impor CSV" : "Impor CSV"}
+            </button>
+          )}
+          <button ref={add} type="button" className="btn btn-secondary" aria-haspopup="dialog" onClick={addPoint}>Tambah titik</button>
+        </div>
       </div>
+
+      {criteriaPage && showImport && (
+        <div className="mt-4">
+          <CriteriaCsvImport
+            key={activeProject.id}
+            alternatives={csvAlternatives}
+            criteria={dataset.criteria}
+            onApply={applyCsv}
+            onClose={() => setShowImport(false)}
+          />
+        </div>
+      )}
 
       {activeProject.points.length === 0 ? <div className="survey-empty">
         <p className="font-semibold">Belum ada titik survei</p>

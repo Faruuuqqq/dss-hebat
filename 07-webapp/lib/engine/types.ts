@@ -60,6 +60,7 @@ export interface HierarchicalAhpResult {
     clusters: string[];
     weights: Record<string, number>;
     matrix: number[][];
+    CI: number;
     CR: number;
     lam: number;
     isConsistent: boolean;
@@ -68,6 +69,7 @@ export interface HierarchicalAhpResult {
     items: string[];
     weights: Record<string, number>;
     matrix: number[][];
+    CI: number;
     CR: number;
     lam: number;
     isConsistent: boolean;

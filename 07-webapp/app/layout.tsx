@@ -4,6 +4,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import { DSSProvider } from "../lib/store";
 import { SiteHeader } from "../components/SiteHeader";
+import { WorkflowChrome } from "../components/workflow/WorkflowChrome";
 
 const archivo = Archivo({
   subsets: ["latin"],
@@ -52,6 +53,7 @@ export default function RootLayout({
         <DSSProvider>
           <SiteHeader />
           <main id="konten" tabIndex={-1} className="min-w-0 flex-1">
+            <WorkflowChrome />
             {children}
           </main>
           <footer className="site-footer">

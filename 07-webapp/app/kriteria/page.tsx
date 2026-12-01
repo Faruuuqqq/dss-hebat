@@ -9,14 +9,22 @@ import { CriteriaCsvImport } from "../../components/CriteriaCsvImport";
 import { NumberCell } from "../../components/NumberCell";
 import { SegmentPhotos } from "../../components/SegmentPhotos";
 import { segmentPhotoKey } from "../../lib/segment-photos";
-import { criterionBounds } from "../../lib/scenario";
+import { criterionBounds, KRITERIA_URGENSI, validCriterionValue } from "../../lib/scenario";
 import { compact, fmt } from "../../lib/format";
+import { StepActions } from "../../components/workflow/StepActions";
 
 export default function KriteriaPage() {
   const { project, hydrated } = useDSS();
-  if (!hydrated) return null;
+  if (!hydrated) {
+    return (
+      <div className="frame pb-14 pt-8">
+        <p aria-busy="true" className="border border-line bg-surface p-4 text-sm text-ink-soft">Memuat data lokasi…</p>
+      </div>
+    );
+  }
   if (project) return <div className="frame pb-14 pt-8"><h1 className="display-2">{project.name}</h1>
     <SurveyWorkbench key={project.id} criteriaPage />
+    <StepActions current="data" backHref="/dashboard" backLabel="Ringkasan" nextStep="weights" nextLabel="Lanjut ke bobot kriteria" />
   </div>;
   return <LegacyCriteria />;
 }
@@ -36,6 +44,7 @@ function LegacyCriteria() {
     removeAlternative,
     storageError,
     hydrated,
+    workflow,
   } = useDSS();
 
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
@@ -90,15 +99,28 @@ function LegacyCriteria() {
     return saved;
   };
 
+  const completeCount = dataset.alternatives.filter((alt) => {
+    const v = dataset.values[alt.id];
+    if (!v) return false;
+    return KRITERIA_URGENSI.every((code) => validCriterionValue(code, v.kriteria[code]))
+      && validCriterionValue("C9", v.c9)
+      && validCriterionValue("RAB", v.biaya_rp);
+  }).length;
+  const incompleteCount = dataset.alternatives.length - completeCount;
+
   return (
     <div className="frame pb-14">
       {/* Hero */}
       <header className="border-b border-line pb-6 pt-8 sm:pt-10">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
-            <h1 className="display-2">Edit Nilai Kriteria</h1>
+            <h1 className="display-2">Masukkan data lokasi</h1>
             <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">
-              Pilih lokasi untuk mengubah nilai dan melihat dampaknya pada peringkat.
+              Nilai C1–C8 menentukan urgensi. Kesiapan teknis (C9) dan biaya (RAB) digunakan saat menyusun rencana.
+            </p>
+            <p className="mt-2 font-mono text-[12px] text-ink-soft">
+              <strong className="text-ink">{completeCount} dari {dataset.alternatives.length}</strong> lokasi lengkap
+              {incompleteCount > 0 ? ` · ${incompleteCount} perlu diperbaiki` : " · siap dihitung"}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -113,6 +135,11 @@ function LegacyCriteria() {
             </button>
           </div>
         </div>
+        {workflow.mode === "reference" && (
+          <p className="mt-4 border border-line bg-surface px-3.5 py-2.5 text-[12px] text-ink-soft">
+            Ini data contoh (baca-saja). Mengubah nilai lalu menekan <strong>Simpan sebagai skenario</strong> akan menyalin ke Skenario Saya tanpa mengubah data acuan.
+          </p>
+        )}
       </header>
 
       {storageError && (
@@ -131,6 +158,7 @@ function LegacyCriteria() {
           <CriteriaCsvImport
             key={dataset.id}
             alternatives={dataset.alternatives}
+            criteria={dataset.criteria}
             onApply={handleSave}
             onClose={() => setShowImport(false)}
           />
@@ -173,7 +201,7 @@ function LegacyCriteria() {
                   {nama} ({kode}) <span className="block font-normal text-ink-soft">{satuan}</span>
                 </th>)}
                 <th scope="col" className="px-3 py-2.5 text-right">Biaya (Rp jt)</th>
-                <th scope="col" aria-label="Aksi" className="px-3 py-2.5 text-right" />
+                <th scope="col" className="px-3 py-2.5 text-right"><span className="sr-only">Aksi</span></th>
               </tr>
             </thead>
             <tbody>
@@ -334,6 +362,13 @@ function LegacyCriteria() {
         </section>
 
       </div>
+      <StepActions
+        current="data"
+        backHref="/dashboard"
+        backLabel="Ringkasan"
+        nextStep="weights"
+        nextLabel="Lanjut ke bobot kriteria"
+      />
     </div>
   );
 }

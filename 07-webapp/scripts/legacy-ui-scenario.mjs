@@ -1,4 +1,10 @@
 /**
+ * SKRIP LAMA (arsip): menargetkan UI sebelum revisi addendum.
+ * Tidak dijalankan oleh `npm run test:workflow` / `test:scenario`.
+ * Acceptance aktif ada di scripts/ui-addendum.mjs, ui-guided-flow.mjs,
+ * workflow-check.mts, dan scenario-check.mts.
+ */
+/**
  * Uji alur "Skenario Saya": tambah titik (manual & klik peta), simpan, muat
  * ulang, ekspor/impor JSON, hapus segmen, dan kembali ke preset.
  *

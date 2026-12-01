@@ -4,58 +4,160 @@ import Link from "next/link";
 import React, { useState } from "react";
 import { useDSS } from "../../lib/store";
 import { buildPairwiseMatrix, RI, solveAhpMatrix } from "../../lib/engine/ahp";
+import type { AhpMatrixResult } from "../../lib/engine/index";
 import { fmt, pct } from "../../lib/format";
 import { DATA_COLORS } from "../../lib/palette";
+import { AhpMatrixTrace } from "../../components/AhpMatrixTrace";
+import { StepActions } from "../../components/workflow/StepActions";
+
+const WEIGHT_TIE_TOLERANCE = 1e-6;
 
 export default function AhpPage() {
   const { dataset, result, updatePairwiseScore, project } = useDSS();
   const [activeTab, setActiveTab] = useState<"G1" | "G2" | "G3" | "Agregat">("Agregat");
-
   const [wizardStep, setWizardStep] = useState(0);
   const hierarchical = result.ahp.hierarchicalResult;
   const clusters = hierarchical?.cluster.clusters ?? [];
   const names: Record<string, string> = { Paparan: "Paparan Aktivitas", Spasial: "Karakteristik Spasial" };
-  const questions = clusters.flatMap((a, index) => clusters.slice(index + 1).map((b) => ({
-    level: "Klaster", a, b, labelA: names[a] ?? a, labelB: names[b] ?? b,
+  const criterionName = (code: string) => dataset.criteria.find(({ kode }) => kode === code)?.nama ?? code;
+  const clusterQuestions = clusters.flatMap((a, index) => clusters.slice(index + 1).map((b) => ({
+    level: "Klaster", a, b, labelA: names[a] ?? a, labelB: names[b] ?? b, scope: "Klaster",
   })));
+  const localQuestions = clusters.flatMap((cluster) => {
+    const local = hierarchical?.local[cluster];
+    if (!local) return [];
+    return local.items.flatMap((a, index) => local.items.slice(index + 1).map((b) => ({
+      level: cluster, a, b, labelA: criterionName(a), labelB: criterionName(b), scope: `Lokal ${cluster}`,
+    })));
+  });
+  const questions = [...clusterQuestions, ...localQuestions];
   const currentQ = questions[wizardStep] ?? questions[0];
   const codes = result.topsisCriterionCodes;
-  const weights = dataset.criteria.filter(({ kode }) => codes.includes(kode))
-    .sort((a, b) => (result.ahp.weights[b.kode] ?? 0) - (result.ahp.weights[a.kode] ?? 0));
+
+  const weightItems = codes.map((code) => {
+    const criterion = dataset.criteria.find(({ kode }) => kode === code);
+    return {
+      kode: code,
+      nama: criterion?.nama ?? code,
+      weight: result.ahp.weights[code] ?? 0,
+    };
+  }).sort((a, b) => b.weight - a.weight || a.kode.localeCompare(b.kode));
+
+  // Peringkat hanya untuk tampilan. Seri memakai toleransi terdokumentasi.
+  const weightRows = weightItems.reduce<Array<(typeof weightItems)[number] & { rank: number }>>(
+    (rows, item, index, all) => {
+      const previous = all[index - 1];
+      const rank = !previous || previous.weight - item.weight > WEIGHT_TIE_TOLERANCE
+        ? index + 1
+        : rows[index - 1].rank;
+      rows.push({ ...item, rank });
+      return rows;
+    },
+    [],
+  );
+  const weightTotal = weightRows.reduce((sum, row) => sum + row.weight, 0);
+  const topThree = weightRows.slice(0, 3);
+
   const summary = <section aria-labelledby="bobot-aktif" className="mt-5 border border-line bg-surface p-4 sm:p-6">
-    <h2 id="bobot-aktif" className="headline">Bobot yang dipakai TOPSIS</h2>
-    <dl className="mt-3 grid gap-x-8 sm:grid-cols-2">
-      {weights.map(({ kode, nama }) => <div key={kode} className="flex justify-between gap-3 border-t border-line py-2">
-        <dt>{kode} · {nama}</dt><dd className="tnum font-semibold text-primary">{pct(result.ahp.weights[kode] ?? 0)}</dd>
-      </div>)}
-    </dl>
+    <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div>
+        <h2 id="bobot-aktif" className="headline">Bobot kriteria aktif</h2>
+        <p className="mt-1 text-[12px] text-ink-soft">
+          Tiga faktor paling berpengaruh:{" "}
+          <strong className="text-ink">{topThree.map(({ kode, nama, weight }) => `${kode} ${nama} (${pct(weight)})`).join(" · ")}</strong>
+        </p>
+      </div>
+      <span className="chip chip-neutral">
+        {result.ahp.mode === "datar" ? "Model datar 8×8" : "Model hierarki 3 klaster"}
+      </span>
+    </div>
+
+    <div className="table-scroll-wrap mt-4 overflow-x-auto border border-line" tabIndex={0} role="region" aria-label="Tabel bobot kriteria TOPSIS">
+      <table className="result-table w-full min-w-[560px] text-left">
+        <thead>
+          <tr>
+            <th scope="col" className="w-24">Peringkat</th>
+            <th scope="col" className="w-16">Kode</th>
+            <th scope="col">Kriteria</th>
+            <th scope="col" className="text-right">Bobot</th>
+            <th scope="col" className="text-right">Persentase</th>
+          </tr>
+        </thead>
+        <tbody>
+          {weightRows.map(({ kode, nama, weight, rank }) => (
+            <tr key={kode}>
+              <th scope="row" className="text-left">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="inline-flex h-5 w-5 items-center justify-center bg-ink text-[10px] font-semibold text-ground">{rank}</span>
+                  {rank <= 3 && <span className="font-mono text-[10px] uppercase tracking-[0.06em] text-primary">utama</span>}
+                </span>
+              </th>
+              <td className="font-mono font-semibold text-ink">{kode}</td>
+              <td className="text-ink">{nama}</td>
+              <td className="text-right font-semibold tabular-nums text-ink">{fmt(weight, 6)}</td>
+              <td className="text-right tabular-nums text-ink">{pct(weight)}</td>
+            </tr>
+          ))}
+        </tbody>
+        <tfoot>
+          <tr>
+            <th scope="row" colSpan={3} className="text-left">Total bobot C1–C8</th>
+            <td className="text-right tabular-nums">{fmt(weightTotal, 6)}</td>
+            <td className="text-right tabular-nums">{pct(weightTotal)}</td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+    <p className="table-scroll-hint text-[11px] text-ink-soft">Tabel dapat digeser ke samping.</p>
+    <p className="mt-2 text-[11px] leading-relaxed text-ink-soft">
+      Urutan hanya untuk tampilan; urutan matriks dan output engine tidak berubah. Seri diberi peringkat sama bila
+      selisih bobot &lt; {fmt(WEIGHT_TIE_TOLERANCE, 6)}. C9 dan RAB adalah kendala perencanaan sehingga tidak masuk tabel ini.
+    </p>
   </section>;
 
   if (!hierarchical || !currentQ) {
     const flat = result.ahp.flatResult;
+    const flatMatrix = dataset.ahp_matrix_8x8 ?? [];
+    const flatLabels = codes;
     return <div className="frame pb-14">
-      <header className="border-b border-line pb-6 pt-8">
-        <h1 className="display-2">Pembobotan AHP</h1>
-        <p className="mt-3 text-ink-soft">Perbandingan langsung delapan kriteria dari Naskah UTS.</p>
+      <header className="border-b border-line pb-6 pt-8 sm:pt-10">
+        <h1 className="display-2">Tentukan tingkat kepentingan</h1>
+        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+          Bobot menentukan seberapa besar setiap faktor memengaruhi peringkat, bukan nilai risiko lokasi. Model Naskah UTS memakai perbandingan langsung 8×8 (28 pasangan).
+        </p>
       </header>
       {summary}
       <section className="mt-5 space-y-4 border border-line bg-surface p-4 sm:p-6">
-        <h2 className="headline">Matriks perbandingan kriteria</h2>
-        {flat && <p>Rasio konsistensi <strong className="tnum">{fmt(flat.CR)}</strong> · {flat.isConsistent ? "Konsisten" : "Perlu ditinjau"} (batas 0,10)</p>}
-        <div role="region" aria-label="Matriks AHP datar" tabIndex={0} className="overflow-x-auto">
-          <table className="data-table w-full">
-            <thead><tr><th scope="col" className="p-2">Kriteria</th>{codes.map((code) => <th key={code} scope="col" className="p-2 text-right">{code}</th>)}</tr></thead>
-            <tbody>{dataset.ahp_matrix_8x8?.map((row, index) => <tr key={codes[index]}>
-              <th scope="row" className="p-2">{codes[index]}</th>
-              {row.map((value, column) => <td key={codes[column]} className="p-2 text-right tnum">{fmt(value, 3)}</td>)}
-            </tr>)}</tbody>
-          </table>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="headline">Konsistensi penilaian</h2>
+          {flat && (
+            <span className={`chip ${flat.isConsistent ? "chip-ok" : "chip-warn"}`}>
+              CR = {fmt(flat.CR)} · {flat.isConsistent ? "Konsisten (< 0,10)" : "Perlu ditinjau (≥ 0,10)"}
+            </span>
+          )}
         </div>
+        <p className="text-[12px] text-ink-soft">
+          CR rendah menunjukkan konsistensi penilaian perbandingan berpasangan, bukan keakuratan kondisi lapangan.
+        </p>
+        {flat && flatMatrix.length > 0 ? (
+          <AhpMatrixTrace
+            matrix={flatMatrix}
+            labels={flatLabels}
+            solved={flat}
+            itemLabel="Kriteria"
+            title="Jejak AHP datar 8×8 (Naskah UTS)"
+            description={`λmax = ${fmt(flat.lam)} · RI (n=8) = 1,41 · CR = ${fmt(flat.CR)}`}
+          />
+        ) : (
+          <p className="border border-line bg-sunken p-3 text-[13px] text-ink-soft">
+            Matriks 8×8 belum tersedia untuk dataset ini.
+          </p>
+        )}
       </section>
+      <StepActions current="weights" backHref="/kriteria" backLabel="Data lokasi" nextStep="ranking" nextLabel="Lihat peringkat urgensi" />
     </div>;
   }
 
-  // Find existing pair score for current question in G1/active group
   const activeKelompok = activeTab === "Agregat" ? "G1 Pemda" : `${activeTab} ${activeTab === "G1" ? "Pemda" : activeTab === "G2" ? "Kampus" : "Warga"}`;
   const existingPair = (dataset.pairwise || []).find(
     (p) =>
@@ -70,9 +172,7 @@ export default function AhpPage() {
     currentRawVal = 1 / currentRawVal;
   }
 
-  // Slider: kiri = A lebih penting, kanan = B lebih penting (0 = sama).
   const sliderVal = currentRawVal >= 1 ? -(currentRawVal - 1) : 1 / currentRawVal - 1;
-
   const preference = sliderVal < 0
     ? `${currentQ.labelA} lebih penting, skala ${-sliderVal + 1}`
     : sliderVal > 0
@@ -87,47 +187,36 @@ export default function AhpPage() {
     updatePairwiseScore(activeKelompok, currentQ.level, currentQ.a, currentQ.b, newScore);
   };
 
-  // Matrix display data
+  const aggregatedSolved: AhpMatrixResult = {
+    weights: clusters.map((cluster) => hierarchical.cluster.weights[cluster] ?? 0),
+    lam: hierarchical.cluster.lam,
+    CI: hierarchical.cluster.CI,
+    CR: hierarchical.cluster.CR,
+    isConsistent: hierarchical.cluster.isConsistent,
+  };
 
   let displayedMatrix: number[][];
-  let displayedCR: number;
-  let displayedLam: number;
-
-  if (activeTab === "Agregat" && result.ahp.hierarchicalResult) {
-    displayedMatrix = result.ahp.hierarchicalResult.cluster.matrix;
-    displayedCR = result.ahp.hierarchicalResult.cluster.CR;
-    displayedLam = result.ahp.hierarchicalResult.cluster.lam;
+  let displayedSolved: AhpMatrixResult;
+  if (activeTab === "Agregat") {
+    displayedMatrix = hierarchical.cluster.matrix;
+    displayedSolved = aggregatedSolved;
   } else {
-    const kName = `${activeTab} ${activeTab === "G1" ? "Pemda" : activeTab === "G2" ? "Kampus" : "Warga"}`;
+    const kName = activeKelompok;
     const pairs = (dataset.pairwise || [])
       .filter((p) => p.kelompok === kName && p.level === "Klaster")
       .map((p) => ({ a: p.kriteria_a, b: p.kriteria_b, val: p.nilai_saaty_a_vs_b }));
     displayedMatrix = buildPairwiseMatrix(clusters, pairs);
-    const solved = solveAhpMatrix(displayedMatrix);
-    displayedCR = solved.CR;
-    displayedLam = solved.lam;
+    displayedSolved = solveAhpMatrix(displayedMatrix);
   }
-
-  const matrixColumnSums = displayedMatrix[0]?.map((_, column) => displayedMatrix.reduce((sum, row) => sum + (row[column] ?? 0), 0)) ?? [];
-  const normalizedMatrix = displayedMatrix.map((row) => row.map((value, column) => {
-    const sum = matrixColumnSums[column] ?? 0;
-    return sum > 0 ? value / sum : 0;
-  }));
-  const localPriority = normalizedMatrix.map((row) => row.length > 0 ? row.reduce((sum, value) => sum + value, 0) / row.length : 0);
-  const normalizedColumnSums = normalizedMatrix[0]?.map((_, column) => normalizedMatrix.reduce((sum, row) => sum + (row[column] ?? 0), 0)) ?? [];
-  const rawColumnSums = displayedMatrix[0]?.map((_, column) => displayedMatrix.reduce((sum, row) => sum + (row[column] ?? 0), 0)) ?? [];
-  const consistencyWeights = solveAhpMatrix(displayedMatrix).weights;
-  const weightedSums = displayedMatrix.map((row) => row.reduce((sum, value, column) => sum + value * (consistencyWeights[column] ?? 0), 0));
-  const lambdaRows = weightedSums.map((sum, index) => consistencyWeights[index] > 0 ? sum / consistencyWeights[index] : 0);
   const randomIndex = RI[displayedMatrix.length] ?? 1.49;
-
+  const inconsistentLocal = clusters.filter((cluster) => !hierarchical.local[cluster]?.isConsistent);
 
   return (
     <div className="frame pb-14">
       <header className="border-b border-line pb-6 pt-8 sm:pt-10">
-        <h1 className="display-2">Pembobotan AHP Multi-Stakeholder</h1>
+        <h1 className="display-2">Tentukan tingkat kepentingan</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
-          {result.ahp.mode === "hierarki" ? "Bobot klaster dan kriteria dari tiga kelompok penilai." : "Perbandingan langsung delapan kriteria dari Naskah UTS."}
+          Bobot menentukan seberapa besar setiap faktor memengaruhi peringkat, bukan nilai risiko lokasi. Gunakan bobot acuan untuk demo, atau sesuaikan penilaian di panel kanan.
         </p>
         {project && <p className="mt-2 text-sm text-ink-soft">
           Bobot berlaku untuk <strong>{project.name}</strong>. Setelah mengubahnya, hitung ulang di{" "}
@@ -135,6 +224,19 @@ export default function AhpPage() {
         </p>}
       </header>
       {summary}
+
+      {!hierarchical.cluster.isConsistent && (
+        <p role="alert" className="mt-4 border border-line bg-sunken p-3.5 text-[13px] text-danger">
+          Penilaian klaster agregat belum konsisten (CR = {fmt(hierarchical.cluster.CR)} ≥ 0,10). Tinjau kembali perbandingan klaster sebelum memfinalkan peringkat.
+        </p>
+      )}
+      {inconsistentLocal.length > 0 && (
+        <p role="alert" className="mt-4 border border-line bg-sunken p-3.5 text-[13px] text-danger">
+          Penilaian lokal belum konsisten pada {inconsistentLocal.join(", ")} (CR{" "}
+          {inconsistentLocal.map((cluster) => `${cluster} = ${fmt(hierarchical.local[cluster]?.CR ?? 0)}`).join(" · ")}).
+          Tinjau pasangan lokal di panel simulasi responden.
+        </p>
+      )}
 
       <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Matriks klaster */}
@@ -163,45 +265,41 @@ export default function AhpPage() {
           </div>
 
           <div className="overflow-x-auto border border-line" tabIndex={0} role="region" aria-label="Tabel Matriks Perbandingan Klaster">
-            <table className="data-table w-full border-collapse">
+            <table className="result-table w-full min-w-[420px] text-left">
               <thead>
                 <tr>
-                  <th className="p-3 text-left font-semibold">Klaster</th>
-                  <th className="p-3 text-right font-semibold">Risiko</th>
-                  <th className="p-3 text-right font-semibold">Paparan</th>
-                  <th className="p-3 text-right font-semibold">Spasial</th>
-                  <th className="p-3 text-right font-semibold">Bobot lokal</th>
+                  <th>Klaster</th>
+                  <th className="text-right">Risiko</th>
+                  <th className="text-right">Paparan</th>
+                  <th className="text-right">Spasial</th>
+                  <th className="text-right">Bobot final</th>
                 </tr>
               </thead>
               <tbody>
-                {clusters.map((c, i) => {
-                  return (
-                    <tr key={c} className="border-t border-line">
-                      <th scope="row" className="p-3 text-left font-semibold text-ink">
-                        <span className="inline-flex items-center gap-2">
-                          <span className="h-1.5 w-1.5" style={{ background: DATA_COLORS.ink }} aria-hidden="true" />
-                          {c}
-                        </span>
-                      </th>
-                      <td className="p-3 text-right tabular-nums text-ink">{displayedMatrix[i][0].toFixed(2).replace(".", ",")}</td>
-                      <td className="p-3 text-right tabular-nums text-ink">{displayedMatrix[i][1].toFixed(2).replace(".", ",")}</td>
-                      <td className="p-3 text-right tabular-nums text-ink">{displayedMatrix[i][2].toFixed(2).replace(".", ",")}</td>
-                      <td className="p-3 text-right font-semibold tabular-nums text-ink">
-                        {(localPriority[i] * 100).toFixed(1).replace(".", ",")}%
-                      </td>
-                    </tr>
-                  );
-                })}
+                {clusters.map((cluster, index) => (
+                  <tr key={cluster}>
+                    <th scope="row" className="font-semibold text-ink">
+                      <span className="inline-flex items-center gap-2">
+                        <span className="h-1.5 w-1.5" style={{ background: DATA_COLORS.ink }} aria-hidden="true" />
+                        {cluster}
+                      </span>
+                    </th>
+                    <td className="text-right text-ink">{fmt(displayedMatrix[index]?.[0] ?? 0, 3)}</td>
+                    <td className="text-right text-ink">{fmt(displayedMatrix[index]?.[1] ?? 0, 3)}</td>
+                    <td className="text-right text-ink">{fmt(displayedMatrix[index]?.[2] ?? 0, 3)}</td>
+                    <td className="text-right font-semibold tabular-nums text-ink">{(displayedSolved.weights[index] * 100).toFixed(1).replace(".", ",")}%</td>
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border border-line bg-sunken px-4 py-3 text-[12px]">
-            <span className={displayedCR < 0.1 ? "font-semibold text-ok" : "font-semibold text-danger"}>
-              CR = {fmt(displayedCR)} · {displayedCR < 0.1 ? "Konsisten" : "Perlu ditinjau"}
+            <span className={displayedSolved.isConsistent ? "font-semibold text-ok" : "font-semibold text-danger"}>
+              CR = {fmt(displayedSolved.CR)} · {displayedSolved.isConsistent ? "Konsisten" : "Perlu ditinjau"}
             </span>
             <span className="text-ink-soft">
-              λmax = {displayedLam.toFixed(4).replace(".", ",")} · RI(n=3) = 0,58
+              λmax = {fmt(displayedSolved.lam)} · CI = {fmt(displayedSolved.CI)} · RI(n=3) = {fmt(randomIndex, 2)}
             </span>
           </div>
           <p className="text-[11px] leading-relaxed text-ink-soft">
@@ -209,42 +307,69 @@ export default function AhpPage() {
             Nilai di bawah 0,10 berarti perbandingan cukup konsisten untuk dipakai menghitung bobot; makin kecil makin baik.
           </p>
 
-          <details className="trace-panel">
-            <summary className="trace-summary">
-              <span className="trace-summary-icon" aria-hidden="true">AHP</span>
-              <span className="min-w-0 flex-1"><strong>Bagaimana bobot AHP terbentuk?</strong><span className="block text-[11px] font-normal text-ink-soft">Telusuri dari perbandingan sampai uji konsistensi</span></span>
-              <span className="trace-summary-toggle"><span className="trace-open-label">Lihat jejak</span><span className="trace-close-label">Tutup jejak</span></span>
-            </summary>
-            <div className="trace-content">
-              <ol className="trace-roadmap" aria-label="Tahapan perhitungan AHP">
-                <li><span>01</span>Matriks</li><li><span>02</span>Normalisasi</li><li><span>03</span>Bobot</li><li><span>04</span>Konsistensi</li>
-              </ol>
-              <section className="trace-step">
-                <div className="trace-step-heading"><span className="trace-step-number">1</span><div><h3>Susun matriks perbandingan</h3><p>Setiap angka menunjukkan pentingnya klaster pada baris dibanding klaster pada kolom. Angka 1 berarti sama penting; angka 3 berarti sedikit lebih penting.</p></div></div>
-                <div className="overflow-x-auto">
-                  <table className="data-table min-w-[440px] border-collapse text-[11px]">
-                    <thead><tr><th className="p-2 text-left">Dibandingkan</th>{clusters.map((cluster) => <th key={cluster} className="p-2 text-right">{cluster}</th>)}</tr></thead>
-                    <tbody>{displayedMatrix.map((row, index) => <tr key={clusters[index]} className="border-t border-line"><th className="p-2 text-left font-semibold text-ink">{clusters[index]}</th>{row.map((value, column) => <td key={`${index}-${column}`} className="p-2 text-right tabular-nums text-ink">{value.toFixed(4).replace(".", ",")}</td>)}</tr>)}</tbody>
-                    <tfoot><tr className="border-t border-line bg-sunken"><th className="p-2 text-left font-semibold text-ink">Jumlah kolom</th>{rawColumnSums.map((value, index) => <td key={index} className="p-2 text-right font-semibold tabular-nums text-ink">{value.toFixed(4).replace(".", ",")}</td>)}</tr></tfoot>
-                  </table>
-                </div>
-              </section>
-              <section className="trace-step">
-                <div className="trace-step-heading"><span className="trace-step-number">2</span><div><h3>Normalisasi setiap kolom</h3><p>Contoh: Risiko ÷ jumlah kolom Risiko = {displayedMatrix[0]?.[0]?.toFixed(4).replace(".", ",")} ÷ {rawColumnSums[0]?.toFixed(4).replace(".", ",")} = {normalizedMatrix[0]?.[0]?.toFixed(4).replace(".", ",")}.</p></div></div>
-                <div className="overflow-x-auto"><table className="data-table min-w-[440px] border-collapse text-[11px]"><thead><tr><th className="p-2 text-left">Baris</th>{clusters.map((cluster) => <th key={cluster} className="p-2 text-right">{cluster}</th>)}<th className="p-2 text-right">Rata-rata</th></tr></thead><tbody>{normalizedMatrix.map((row, index) => <tr key={clusters[index]} className="border-t border-line"><th className="p-2 text-left font-semibold text-ink">{clusters[index]}</th>{row.map((value, column) => <td key={`${index}-${column}`} className="p-2 text-right tabular-nums">{value.toFixed(4).replace(".", ",")}</td>)}<td className="p-2 text-right font-semibold tabular-nums text-ink">{(localPriority[index] * 100).toFixed(1).replace(".", ",")} %</td></tr>)}</tbody><tfoot><tr className="border-t border-line bg-sunken"><th className="p-2 text-left font-semibold text-ink">Jumlah</th>{normalizedColumnSums.map((value, index) => <td key={index} className="p-2 text-right font-semibold tabular-nums text-ink">{value.toFixed(2).replace(".", ",")}</td>)}<td className="p-2 text-right font-semibold tabular-nums text-ink">100 %</td></tr></tfoot></table></div>
-              </section>
-              <section className="trace-step">
-                <div className="trace-step-heading"><span className="trace-step-number">3</span><div><h3>Ambil rata-rata baris sebagai bobot lokal</h3><p>Bobot menunjukkan porsi kepentingan tiap klaster. Bobot ini kemudian dikalikan dengan bobot kriteria di dalam klaster untuk memperoleh bobot global.</p></div></div>
-                <div className="grid gap-2 sm:grid-cols-3">{clusters.map((cluster, index) => <div key={cluster} className="border border-line bg-sunken p-3"><p className="text-[11px]">{cluster}</p><p className="mt-1 text-base font-semibold tabular-nums text-ink">{(localPriority[index] * 100).toFixed(1).replace(".", ",")} %</p></div>)}</div>
-              </section>
-              <section className="trace-step">
-                <div className="trace-step-heading"><span className="trace-step-number">4</span><div><h3>Periksa konsistensi perbandingan</h3><p>Kalikan matriks awal dengan vektor bobot AHP untuk memperoleh λmax. Lalu hitung CI = (λmax − n) / (n − 1) dan CR = CI / RI.</p></div></div>
-                <div className="overflow-x-auto"><table className="data-table min-w-[440px] border-collapse text-[11px]"><thead><tr><th className="p-2 text-left">Klaster</th><th className="p-2 text-right">Matriks × bobot</th><th className="p-2 text-right">Hasil ÷ bobot</th></tr></thead><tbody>{clusters.map((cluster, index) => <tr key={cluster} className="border-t border-line"><th className="p-2 text-left font-semibold text-ink">{cluster}</th><td className="p-2 text-right tabular-nums">{weightedSums[index]?.toFixed(4).replace(".", ",")}</td><td className="p-2 text-right tabular-nums">{lambdaRows[index]?.toFixed(4).replace(".", ",")}</td></tr>)}</tbody></table></div>
-                <div className="grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-4"><div className="bg-ground p-3"><p className="text-[10px]">λmax · rata-rata kolom akhir</p><strong className="tnum text-ink">{displayedLam.toFixed(4).replace(".", ",")}</strong></div><div className="bg-ground p-3"><p className="text-[10px]">CI</p><strong className="tnum text-ink">{((displayedLam - displayedMatrix.length) / Math.max(1, displayedMatrix.length - 1)).toFixed(4).replace(".", ",")}</strong></div><div className="bg-ground p-3"><p className="text-[10px]">RI · n={displayedMatrix.length}</p><strong className="tnum text-ink">{randomIndex.toFixed(2).replace(".", ",")}</strong></div><div className="bg-ground p-3"><p className="text-[10px]">CR</p><strong className="tnum text-ink">{displayedCR.toFixed(4).replace(".", ",")}</strong></div></div>
-                <p className="border-l-4 border-accent bg-primary-soft p-3 text-ink">{displayedCR < 0.1 ? "CR di bawah 0,10: penilaian cukup konsisten untuk digunakan menghitung bobot." : "CR 0,10 atau lebih: tinjau kembali perbandingan yang diberikan."}</p>
-              </section>
+          <AhpMatrixTrace
+            matrix={displayedMatrix}
+            labels={clusters}
+            solved={displayedSolved}
+            itemLabel="Klaster"
+            title={activeTab === "Agregat" ? "Jejak AHP agregat klaster" : `Jejak simulasi responden ${activeTab}`}
+            description={activeTab === "Agregat"
+              ? "Matriks agregat geomean G1–G3 yang dipakai engine"
+              : "Matriks responden ini hanya simulasi; bobot agregat tidak berubah"}
+          />
+
+          <section aria-labelledby="konsistensi-lokal" className="space-y-3 border-t border-line pt-5">
+            <h2 id="konsistensi-lokal" className="headline text-ink">Konsistensi lokal tiap klaster</h2>
+            <p className="text-[11px] leading-relaxed text-ink-soft">
+              Bobot global adalah bobot klaster dikali bobot lokal. CR lokal di bawah berasal dari matriks
+              agregat tiap klaster, bukan dari CR klaster. Workflow memblokir langkah bobot bila salah satunya ≥ 0,10.
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              {clusters.map((cluster) => {
+                const local = hierarchical.local[cluster];
+                if (!local) return null;
+                const labels = local.items.map(criterionName);
+                const localSolved: AhpMatrixResult = {
+                  weights: local.items.map((code) => local.weights[code] ?? 0),
+                  lam: local.lam,
+                  CI: local.CI,
+                  CR: local.CR,
+                  isConsistent: local.isConsistent,
+                };
+                return (
+                  <div key={cluster} className="border border-line bg-surface p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-1.5">
+                      <h3 className="text-[13px] font-semibold text-ink">{cluster}</h3>
+                      <span className={`chip ${local.isConsistent ? "chip-ok" : "chip-warn"}`}>
+                        CR {fmt(local.CR)}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] tabular-nums text-ink-soft">
+                      λmax {fmt(local.lam)} · CI {fmt(local.CI)} · RI(n={local.items.length}) {fmt(RI[local.items.length] ?? 1.49, 2)}
+                    </p>
+                    <ul className="mt-2 space-y-1 text-[12px]">
+                      {local.items.map((code) => (
+                        <li key={code} className="flex justify-between gap-3">
+                          <span className="text-ink">{code} {criterionName(code)}</span>
+                          <span className="shrink-0 tabular-nums text-ink-soft">{pct(local.weights[code] ?? 0)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="mt-3">
+                      <AhpMatrixTrace
+                        matrix={local.matrix}
+                        labels={labels}
+                        solved={localSolved}
+                        itemLabel="Kriteria"
+                        title={`Jejak lokal ${cluster}`}
+                        description={`λmax = ${fmt(local.lam)} · CI = ${fmt(local.CI)} · CR = ${fmt(local.CR)}`}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          </details>
+          </section>
         </section>
 
         {/* Kuesioner responden */}
@@ -252,7 +377,7 @@ export default function AhpPage() {
           <div>
             <div className="mb-4 flex items-center justify-between gap-2 text-[11px]">
               <h2 className="headline text-ink">Simulasi responden</h2>
-              <span className="text-ink-soft">Pasangan {wizardStep + 1} dari {questions.length} · {currentQ.level}</span>
+              <span className="text-ink-soft">Pasangan {wizardStep + 1} dari {questions.length} · {currentQ.scope}</span>
             </div>
             <p className="mb-3 text-sm text-ink-soft">Kelompok yang diedit: {activeKelompok}</p>
             <p className="text-[14px] font-semibold leading-snug text-ink">
@@ -289,7 +414,6 @@ export default function AhpPage() {
                 a({currentQ.a}, {currentQ.b}) = {currentRawVal >= 1 ? currentRawVal.toFixed(0) : `1/${Math.round(1 / currentRawVal)}`} · a({currentQ.b}, {currentQ.a}) = {currentRawVal === 1 ? "1" : currentRawVal > 1 ? `1/${currentRawVal.toFixed(0)}` : Math.round(1 / currentRawVal)}
               </p>
             </div>
-
           </div>
 
           <div className="flex items-center justify-between border-t border-line pt-4">
@@ -311,6 +435,13 @@ export default function AhpPage() {
         </section>
       </div>
 
+      <StepActions
+        current="weights"
+        backHref="/kriteria"
+        backLabel="Data lokasi"
+        nextStep="ranking"
+        nextLabel="Lihat peringkat urgensi"
+      />
     </div>
   );
 }

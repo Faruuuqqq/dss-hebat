@@ -46,12 +46,22 @@ export function parseNumber(raw: string): number | null {
   return Number.isFinite(v) ? v : null;
 }
 
+/**
+ * Escape satu sel CSV.
+ *
+ * Teks yang diawali karakter pemicu formula (`=`, `+`, `-`, `@`, tab, CR)
+ * diberi awalan apostrof agar tidak dieksekusi sebagai formula saat berkas
+ * dibuka di Excel/LibreOffice. Angka asli tidak diubah.
+ */
+function csvCell(value: string | number): string {
+  const isNumber = typeof value === "number";
+  let cell = String(value);
+  if (!isNumber && /^[=+\-@\t\r]/.test(cell)) cell = `'${cell}`;
+  return /[",;\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
+}
+
 export function encodeCsv(rows: (string | number)[][]): string {
-  return rows.map((row) => row.map((value) => {
-    const cell = String(value);
-    return /[",;\r\n]/.test(cell) ? `"${cell.replace(/"/g, '""')}"` : cell;
-  }).join(","))
-    .join("\n");
+  return rows.map((row) => row.map(csvCell).join(",")).join("\n");
 }
 
 /** Unduh teks sebagai berkas di sisi peramban. */

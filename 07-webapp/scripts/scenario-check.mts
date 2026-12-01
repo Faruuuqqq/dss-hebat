@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { solveDataset } from "../lib/engine/index.ts";
-import { parseCriteriaCsv } from "../lib/criteria-csv.ts";
+import { buildCriteriaCsvTemplate, parseCriteriaCsv } from "../lib/criteria-csv.ts";
 import {
   cloneFromPreset,
   emptyDraft,
@@ -81,7 +81,31 @@ const badCsv = parseCriteriaCsv(
   "ID,C1,C2,C3,C4,C5,C6,C7,C8,C9,Biaya_Rp\nA1,4,120,50,410,45,3,260,7,4,6500000",
   new Set(["A1"])
 );
-chk("C3 di luar skala ditolak pada CSV", "error" in badCsv && badCsv.error.includes("C3"));
+chk("C3 di luar skala ditolak pada CSV", badCsv.errors.some((error) => error.includes("C3")));
+
+// 4b. Template CSV langsung dapat diimpor dan hanya menimpa ID yang ada
+const templateCsv = buildCriteriaCsvTemplate([
+  { id: "A1", nama_segmen: "Gang Kos Sayang" },
+  { id: "A2", nama_segmen: "Ruas Jalan Cikeruh" },
+]);
+const templateRoundTrip = parseCriteriaCsv(templateCsv, new Set(["A1", "A2"]));
+chk("template CSV dapat langsung diimpor", templateRoundTrip.errors.length === 0 && templateRoundTrip.rows.length === 2);
+chk("template tidak menambah ID baru", templateRoundTrip.unknownIds.length === 0);
+const duplicateCsv = parseCriteriaCsv(
+  "ID,C1,C2,C3,C4,C5,C6,C7,C8,C9,Biaya_Rp\nA1,4,120,3,410,45,3,260,7,4,6500000\nA1,4,120,3,410,45,3,260,7,4,6500000",
+  new Set(["A1"])
+);
+chk("ID duplikat ditolak pada CSV", duplicateCsv.errors.some((error) => error.includes("berulang")));
+const unknownCsv = parseCriteriaCsv(
+  "ID,C1,C2,C3,C4,C5,C6,C7,C8,C9,Biaya_Rp\nA9,4,120,3,410,45,3,260,7,4,6500000",
+  new Set(["A1"])
+);
+chk("ID baru dipisahkan dari data lama", unknownCsv.unknownIds.includes("A9") && unknownCsv.errors.some((error) => error.includes("tidak ditemukan")));
+const quotedCsv = parseCriteriaCsv(
+  "ID,C1,C2,C3,C4,C5,C6,C7,C8,C9,Biaya_JutaRp\nA1,4,120,3,410,45,3,260,7,4,\"7,5\"",
+  new Set(["A1"])
+);
+chk("koma dalam tanda kutip terbaca sebagai desimal", quotedCsv.errors.length === 0 && quotedCsv.rows[0]?.value.biaya_rp === 7_500_000);
 
 // 5. Koordinat di luar area studi: sah tetapi diberi peringatan
 const outside = validateDraft({ ...validDraft, lat: "-6.9", lng: "107.6" }, []);

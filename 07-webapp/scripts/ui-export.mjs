@@ -49,7 +49,7 @@ async function unduh(datasetId) {
   if (datasetId) {
     await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
     await page.selectOption("#dataset-preset-select", datasetId);
-    await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Hasil", exact: true }).click();
+    await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Hasil & rencana", exact: true }).click();
     await page.waitForURL("**/hasil");
     await page.waitForTimeout(400);
   }

@@ -27,6 +27,54 @@ Entri **terbaru di paling atas**. Setiap entri wajib memuat: tanggal · apa yang
 
 ## Log
 
+### 2026-12-01 · Sesi 81 — Implementasi Addendum Revisi UX (LP/DB/DK/PB/HS)
+
+**Konteks** — Pengguna menetapkan `SIPRIOCCTV_UX_REVISION_ADDENDUM.md` sebagai prioritas terbaru, mengalahkan bagian audit sebelumnya yang bertentangan. Fokus: bug GIS, konsistensi trace AHP, kenyamanan navigasi, keterbacaan tabel, dan penyederhanaan UI. Wajib mempertahankan ArtCraft Light, fitur existing, metodologi paper, serta hasil AHP–TOPSIS; tanpa push/deploy.
+
+**Keputusan & implementasi**
+- **LP-01/LP-02:** landing 6 bagian dengan kalimat pembuka verbatim; metode dijelaskan tanpa matriks/rumus/skor; alur 4 langkah; catatan prototipe; CTA tunggal **Buka Dashboard**. Hero memakai ilustrasi aset lokal tim `jatinangor-hero.jpg` (bukan foto lapangan) dengan alt text, rasio cadangan, dan caption “bukan foto lapangan”.
+- **DB-01:** judul dashboard 26–40 px; peta map-first dengan grid 8/4; panel kanan Fase 1 lalu peringkat; kartu status alur dipindah setelah grid. Ringkasan hanya memuat lokasi Fase 1 asli (fallback dua teratas dihapus); empty state menjelaskan plafon/C9.
+- **DB-02:** override global `.leaflet-pane { z-index: 10 !important }` dihapus; instance peta tunggal, tile layer hanya dibuat ulang saat ganti gaya/retry; `invalidateSize` setelah layout stabil; guard koordinat non-finite. Kegagalan tile menampilkan status jujur + **Coba lagi** + opsi skematik, tanpa auto-fallback 2D. Reproduksi lokal dengan tile normal tidak menunjukkan basemap hilang; kegagalan tile diuji dengan abort request.
+- **DB-03:** label **Tampilan peta**, opsi Urgensi/Kesiapan/Jarak CCTV, preferensi valid tersimpan; tombol **Pusatkan kembali** (selection → zoom 16, tanpa selection → fit bounds kandidat valid; nonaktif + penjelasan bila tidak ada koordinat).
+- **DB-04:** modal peringkat lengkap memuat semua alternatif, skor TOPSIS, fase/status, C9, biaya; Escape/Tutup dan fokus kembali ke tombol pembuka.
+- **DK-01:** template CSV dihasilkan dari parser aktual; panduan kolom/satuan/delimiter/encoding/desimal/quoting; error per baris dan kolom (maks 25); pratinjau jumlah baris; konfirmasi menimpa; batas 1 MB; ID baru dipisahkan dan ditolak; ekspor CSV meng-escape formula injection.
+- **PB-01:** tabel bobot TOPSIS dengan kolom **Peringkat**, urut menurun, aturan seri toleransi 10⁻⁶, total bobot, C9 dikecualikan.
+- **PB-02:** akar masalah adalah kolom “Rata-rata” yang menampilkan bobot eigenvector. Sekarang rata-rata baris diberi label **aproksimasi** dan dihitung terpisah; bobot final/λmax/CI/RI/CR dibaca dari satu keluaran engine; preset datar 8×8 mendapat trace 4 langkah penuh. `CI` ditambahkan ke hasil hierarki. Metode dan angka paper tidak berubah.
+- **HS-01:** jejak TOPSIS menjadi accordion 6 tahap; tabel 14 px, line-height 1.5, tabular numerals, kolom segmen sticky, scroll hanya di kontainer; trace desktop dipindah ke baris penuh.
+- **HS-02:** kartu fase menampilkan total, plafon, sisa, daftar lokasi, peringatan bersyarat, dan kandidat tak teralokasi terpisah.
+- **HS-03/HS-04:** tabel bobot sensitivitas (awal, baru, selisih pp, total 100%); disclosure **Mengapa peringkat berubah?** per alternatif memakai skor dan D⁺/D⁻ aktual, membedakan variasi relatif dari poin persentase, dan menegaskan kontribusi jarak tidak linear.
+- **HS-05:** tombol **Buka Skenario Saya** di `/hasil` membuka picker di tempat; `ScenarioDialog` memakai `router.replace(pathname+search)` di halaman hasil; parameter `segmen` disinkronkan ke alternatif aktif.
+- **Audit lanjutan (3 agent):** segmen aktif dipertahankan saat ganti preset (`applyScenario`/`setDatasetId`/`returnToPreset`); AHP lokal menampilkan matriks/bobot/λmax/CI/CR + trace per klaster dan pasangan lokal dapat disimulasikan; panduan CSV memuat C9 dan impor tersedia di mode proyek; label sensitivitas mengikuti dataset (naskah C3 = Defisiensi PJU); deteksi pertukaran peringkat memakai perubahan tanda selisih; seri CC diberi toleransi 10⁻⁹; hero dikompresi 1,0 MB → 421 KB; `LandingAtlas` + CSS mati dihapus.
+- **Tes:** skrip lama `ui-workflow.mjs`/`ui-scenario.mjs` menargetkan UI pra-addendum dan dipindah menjadi `legacy-ui-*.mjs` (tidak dijalankan default). Acceptance aktif: `ui-addendum.mjs` (baru), `ui-guided-flow.mjs`, `workflow-check.mts`, `scenario-check.mts`. `test:ui` disinkronkan ke label/struktur saat ini. `test:acceptance` ditambahkan.
+
+**File** — `07-webapp/app/{page,dashboard/page,ahp/page,kriteria/page,hasil/page,sensitivitas/page,globals.css}`, `07-webapp/components/{SiteHeader,AllocationSummary,CriteriaCsvImport,TopsisTraceDetails,AhpMatrixTrace,SurveyWorkbench}.tsx`, `07-webapp/components/map/{PriorityMapGIS,MapModeToggle}.tsx` (hapus `LandingAtlas`), `07-webapp/components/workflow/ScenarioDialog.tsx`, `07-webapp/lib/{store,format,criteria-csv}.ts`, `07-webapp/lib/engine/{ahp,types}.ts`, `07-webapp/public/images/jatinangor-hero.jpg`, `07-webapp/scripts/{ui-addendum,ui-addendum-shots,ui-check,ui-guided-flow,scenario-check,legacy-ui-workflow,legacy-ui-scenario}`, `07-webapp/package.json`, `docs/ux-addendum/README.md` + screenshot before/after, `PROGRESS.md`.
+
+**Verifikasi** — `npm run verify` LULUS (eslint, scenario-check, parity, build 10 halaman statis). `npm run test:acceptance` LULUS: **178 PASS, 0 FAIL** addendum, 16 bugs, 17 export, 0 pelanggaran a11y (14 pemindaian), 33 UI, 5 unit workflow + guided flow, 36 scenario. Screenshot final 22 gambar (1440/390 px) di `docs/ux-addendum/screenshots/after/`; sebelum di `before/`.
+
+**Open items** — Tinjau visual dengan jaringan OSM normal di perangkat fisik; pertimbangkan foto Jatinangor berlisensi untuk hero; push/deploy menunggu persetujuan pemilik; skrip legacy hanya arsip.
+
+### 2026-12-01 · Sesi 80 — Implementasi Alur Keputusan Terpandu 4 Langkah (M0–M4)
+
+**Konteks** — Mengimplementasikan revisi UI/UX sesuai `sipriocctv-agent-kit/SIPRIOCCTV_UX_AUDIT.md` dan `AGENT_PROMPT.md` dengan fokus pada orientasi pengguna pemula, pemisahan mode baca-saja vs draf, alur terpandu 4 langkah, dan kepatuhan penuh terhadap metodologi AHP–TOPSIS serta desain ArtCraft Light.
+
+**Keputusan** —
+- **M0 (Baseline):** SHA HEAD `27159ecf9a45e2b10def0b5f84e1d250bb827bb3` (`main`, Node `v24.22.0`). `npm run verify`, `test:bugs`, `test:export`, dan `test:a11y` lulus sebagai baseline.
+- **M1 (Workflow State, Stepper, Context Header, Entry Intent):** Menambahkan `07-webapp/lib/workflow-status.ts` (derived selector murni untuk 4 tahap `data → weights → ranking → plan` dengan token revisi per konteks dan penyimpanan review per skenario di `lib/store.tsx`). Menambahkan `ScenarioContext`, `DecisionStepper`, `StepActions`, `ScenarioDialog` (salin Jatinangor, salin Naskah UTS, data kosong, impor JSON dengan pratinjau), serta `WorkflowChrome` di `app/layout.tsx`. Memperbarui `SiteHeader.tsx` (`Ringkasan`, `Data lokasi`, `Bobot kriteria`, `Hasil & rencana`), CTA Beranda (`Mulai analisis` + `Lihat contoh hasil paper`), dan kartu *resume* di `/dashboard`.
+- **M2 (Editor Data & AHP):** Memperjelas ringkasan kelengkapan dan status baca-saja di `/kriteria`, menambahkan `StepActions`, dan memperbaiki header tabel kosong untuk a11y. Di `/ahp`, menonjolkan 3 bobot terbesar, grafik batang seluruh bobot, badge konsistensi CR (< 0,10 bukan validasi lapangan), serta *progressive disclosure* matriks 8×8.
+- **M3 (Pemisahan Hasil & Rencana + Label Bersyarat):** Memisahkan Langkah 3 (`#peringkat-urgensi`, deteksi seri, kolom `Kesiapan teknis (C9)` terpisah dari `Rencana fase`) dan Langkah 4 (`#rencana-pemasangan`, `AllocationSummary` dengan lencana `Bersyarat` untuk C9 di bawah ambang dan penjelasan fase kosong).
+- **M4 (Aksesibilitas, Responsif & Uji):** Memperbaiki struktur `<ul>` pada ringkasan bobot `/ahp` dan menempatkan `WorkflowChrome` di dalam `<main>` sehingga `test:a11y` turun ke **0 pelanggaran serius/kritis dan 0 pelanggaran ringan** pada 14 pemindaian (7 rute × desktop & mobile). Menambahkan `scripts/workflow-check.mts` dan `scripts/ui-guided-flow.mjs`.
+
+**File** — `07-webapp/lib/workflow-status.ts`, `07-webapp/lib/store.tsx`, `07-webapp/components/workflow/{ScenarioDialog,ScenarioContext,DecisionStepper,StepActions,WorkflowChrome}.tsx`, `07-webapp/components/{SiteHeader,AllocationSummary}.tsx`, `07-webapp/app/{layout,page,dashboard/page,kriteria/page,ahp/page,hasil/page,globals.css}`, `07-webapp/scripts/{workflow-check.mts,ui-guided-flow.mjs,ui-bugs.mjs,ui-export.mjs}`, `PROGRESS.md`.
+
+**Verifikasi** —
+- `cd 07-webapp && npm run verify`: LULUS (`eslint`, `scenario-check` 30/30, `parity` 75+, `next build` 10 rute).
+- `node --test scripts/workflow-check.mts`: LULUS 5/5.
+- `npm run test:bugs`: LULUS 16/16; `npm run test:export`: LULUS 13/13; `npm run test:a11y`: LULUS (0 serius/kritis, 0 ringan pada 14 pemindaian); `node scripts/ui-guided-flow.mjs`: LULUS (T01–T03, T06, T12, T17, T23 mobile 390px tanpa overflow, 0 error konsol) dengan tangkapan layar di `07-webapp/.shots/ux-revisi/`.
+
+**Open items** — Skrip uji lama `ui-check.mjs`, `ui-scenario.mjs`, dan `ui-workflow.mjs` (butuh `CHROME`) masih memuat sebagian selektor/label lama dari sebelum Sesi 78–80 dan belum disinkronkan seluruhnya; perubahan siap di-commit jika disetujui pengguna.
+
+---
+
 ### 2026-12-01 · Sesi 79 — Susun Ulang Alur Beranda Menjadi 6 Bagian Narasi
 
 **Konteks** — Pengguna menyarankan urutan narasi Beranda yang lebih runtut: Hero → Latar Belakang → Tentang Sistem → Metode AHP & TOPSIS → Alur Kerja 4 Langkah → CTA Mulai Eksplorasi.

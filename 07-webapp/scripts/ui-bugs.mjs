@@ -130,15 +130,15 @@ chk("B7 slider AHP ujung kanan = skala 9", /skala 9/.test(await page.innerText("
 const mainNav = page.getByRole("navigation", { name: "Navigasi utama" });
 await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
 await page.selectOption("#dataset-preset-select", "naskah_uts");
-await mainNav.getByRole("link", { name: "Data Kriteria" }).click();
+await mainNav.getByRole("link", { name: "Data lokasi" }).click();
 await page.waitForURL("**/kriteria");
 await selectAlt("A1");
 chk("B10 naskah_uts: C1 A1 bawaan", await page.locator(sel("C1 Riwayat kerawanan")).inputValue(), "4.2");
 
-await mainNav.getByRole("link", { name: "Dashboard" }).click();
+await mainNav.getByRole("link", { name: "Ringkasan" }).click();
 await page.waitForURL("**/dashboard");
 await page.selectOption("#dataset-preset-select", "ilustratif");
-await mainNav.getByRole("link", { name: "Data Kriteria" }).click();
+await mainNav.getByRole("link", { name: "Data lokasi" }).click();
 await page.waitForURL("**/kriteria");
 await selectAlt("A1");
 chk("B10 ganti preset: C1 A1 kembali bawaan", await page.locator(sel("C1 Riwayat kerawanan")).inputValue(), defaultC1);

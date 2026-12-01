@@ -20,6 +20,16 @@ import {
 import type { ScenarioState, SegmentDraft } from "./scenario.ts";
 import { compact, parseNumber } from "./format.ts";
 import { readSurveyLibrary, toPointDraft, writeSurveyLibrary, type SavedSurvey, type SurveyProject } from "./survey-project.ts";
+import {
+  acknowledge,
+  buildWorkflowInput,
+  deriveWorkflow,
+  loadWorkflowReviews,
+  saveWorkflowReviews,
+  type Reviews,
+  type Step,
+  type WorkflowView,
+} from "./workflow-status.ts";
 
 export type Role = "admin" | "pakar";
 export type MapMode = "urgensi" | "c9" | "gap";
@@ -62,14 +72,16 @@ interface DSSContextType {
   savedProjects: SavedSurvey[];
   legacyAvailable: boolean;
   openLegacy: () => void;
-  createProject: (copy: boolean) => void;
+  createProject: (copy: boolean, presetId?: "ilustratif" | "naskah_uts") => void;
   openProject: (id: string) => void;
-  returnToPreset: () => void;
+  returnToPreset: (presetId?: "ilustratif" | "naskah_uts") => void;
   setProjectBudget: (budget: string) => void;
   putProjectPoint: (point: SegmentDraft) => void;
   removeProjectPoint: (id: string) => void;
   calculateProject: () => string[];
   saveProject: (name: string, asCopy?: boolean) => boolean;
+  workflow: WorkflowView;
+  acknowledgeStep: (step: Step) => void;
 }
 
 const DSSContext = createContext<DSSContextType | null>(null);
@@ -80,6 +92,17 @@ const rawDatasets: Record<string, SolveDatasetInput> = {
 };
 
 const storageErrorMessage = "Skenario gagal disimpan. Penyimpanan browser mungkin penuh atau diblokir.";
+const MAP_MODE_KEY = "dss-jatinangor-map-mode-v1";
+const MAP_MODES: MapMode[] = ["urgensi", "c9", "gap"];
+
+function readMapMode(): MapMode {
+  try {
+    const stored = window.localStorage.getItem(MAP_MODE_KEY);
+    return MAP_MODES.includes(stored as MapMode) ? (stored as MapMode) : "urgensi";
+  } catch {
+    return "urgensi";
+  }
+}
 
 function recordValues(value: AlternativeValue, method: RecordedInput["method"], recordedAt: string): AlternativeValue {
   const inputEvidence = Object.fromEntries([...KRITERIA_URGENSI, "C9", "RAB"].map(
@@ -91,7 +114,16 @@ function recordValues(value: AlternativeValue, method: RecordedInput["method"], 
 export function DSSProvider({ children }: { children: React.ReactNode }) {
   const [datasetId, setDatasetIdState] = useState<string>("ilustratif");
   const [role, setRole] = useState<Role>("admin");
-  const [activeMapMode, setActiveMapMode] = useState<MapMode>("urgensi");
+  const [activeMapMode, setActiveMapModeState] = useState<MapMode>("urgensi");
+  const setActiveMapMode = useCallback((mode: MapMode) => {
+    if (!MAP_MODES.includes(mode)) return;
+    setActiveMapModeState(mode);
+    try {
+      window.localStorage.setItem(MAP_MODE_KEY, mode);
+    } catch {
+      /* preferensi tampilan tidak wajib tersimpan */
+    }
+  }, []);
   const [selectedAltId, setSelectedAltId] = useState<string>("A3");
 
   const initialData = rawDatasets.ilustratif;
@@ -110,6 +142,7 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
   const [storageError, setStorageError] = useState<string | null>(null);
   const [draftLatLng, setDraftLatLng] = useState<[number, number] | null>(null);
   const [pickMode, setPickMode] = useState(false);
+  const [reviewsByContext, setReviewsByContext] = useState<Record<string, Reviews>>({});
 
   const baseData = rawDatasets[datasetId] ?? rawDatasets.ilustratif;
   const emptyAlternatives = useMemo<Alternative[]>(() => [], []);
@@ -123,7 +156,9 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
     setPairwise(s.pairwise);
     setPlafonPerFase(s.plafonPerFase);
     setC9MinFase1(s.c9MinFase1);
-    setSelectedAltId(s.alternatives[0]?.id ?? "A3");
+    setSelectedAltId((current) => s.alternatives.some((alt) => alt.id === current)
+      ? current
+      : s.alternatives.find((alt) => alt.id === "A3")?.id ?? s.alternatives[0]?.id ?? "A3");
     setStorageError(null);
   }, []);
 
@@ -146,6 +181,8 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
   }, [applyScenario]);
 
   useEffect(() => {
+    setReviewsByContext(loadWorkflowReviews());
+    setActiveMapModeState(readMapMode());
     const stored = loadScenario();
     setLegacyAvailable(Boolean(stored && "scenario" in stored));
     try {
@@ -235,7 +272,9 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
     const next = rawDatasets[newId] ?? rawDatasets.ilustratif;
     restorePresetValues(next);
     if (next.alternatives.length > 0) {
-      setSelectedAltId(next.alternatives[0].id);
+      setSelectedAltId((current) => next.alternatives.some((alt) => alt.id === current)
+        ? current
+        : next.alternatives.find((alt) => alt.id === "A3")?.id ?? next.alternatives[0].id);
     }
   };
 
@@ -364,8 +403,8 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const createProject = (copy: boolean) => {
-    const base = rawDatasets.ilustratif;
+  const createProject = (copy: boolean, presetId: "ilustratif" | "naskah_uts" = "ilustratif") => {
+    const base = rawDatasets[presetId] ?? rawDatasets.ilustratif;
     restorePresetValues(base);
     setDatasetIdState(base.id);
     setScenarioPreset(base.id);
@@ -376,8 +415,11 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
     setPickMode(false);
     setStorageError(null);
     const id = crypto.randomUUID();
+    const defaultName = copy
+      ? (presetId === "naskah_uts" ? "Salinan Naskah UTS" : "Salinan Preset Jatinangor")
+      : "Survei baru";
     setProject({
-      id, photoScope: id, name: copy ? "Salinan Preset Jatinangor" : "Survei baru",
+      id, photoScope: id, name: defaultName,
       points: copy ? base.alternatives.map((alt) => toPointDraft(alt, base.values[alt.id])) : [],
       budget: copy ? compact(base.plafon_per_fase_rp) : "",
       ready: false, calculated: false, saved: false,
@@ -416,7 +458,7 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
     applyScenario(stored.scenario);
   };
 
-  const returnToPreset = () => {
+  const returnToPreset = (presetId: "ilustratif" | "naskah_uts" = "ilustratif") => {
     if (!persistActiveProject(null)) {
       setStorageError("Pilihan skenario tidak bisa disimpan.");
       return;
@@ -424,8 +466,11 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
     setProject(null);
     setScenarioAlts(null);
     setScenarioPreset(null);
-    setDatasetId("ilustratif");
-    setSelectedAltId("A3");
+    setDatasetId(presetId);
+    const presetAlternatives = rawDatasets[presetId]?.alternatives ?? [];
+    setSelectedAltId((current) => presetAlternatives.some((alt) => alt.id === current)
+      ? current
+      : presetAlternatives.find((alt) => alt.id === "A3")?.id ?? presetAlternatives[0]?.id ?? "A3");
     setStorageError(null);
   };
 
@@ -509,6 +554,29 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
     return solveDataset(currentDatasetInput);
   }, [currentDatasetInput]);
 
+  const workflowInput = useMemo(() => buildWorkflowInput({
+    hydrated,
+    datasetId,
+    dataset: currentDatasetInput,
+    result,
+    scenario,
+    project,
+    plafonPerFase,
+    c9MinFase1,
+    reviewsByContext,
+  }), [hydrated, datasetId, currentDatasetInput, result, scenario, project, plafonPerFase, c9MinFase1, reviewsByContext]);
+
+  const workflow = useMemo(() => deriveWorkflow(workflowInput), [workflowInput]);
+
+  const acknowledgeStep = useCallback((step: Step) => {
+    setReviewsByContext((prev) => {
+      const nextForContext = acknowledge(workflowInput, step);
+      const next = { ...prev, [workflowInput.contextId]: nextForContext };
+      saveWorkflowReviews(next);
+      return next;
+    });
+  }, [workflowInput]);
+
   return (
     <DSSContext.Provider
       value={{
@@ -566,6 +634,8 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
         removeProjectPoint: (id) => updateProject((current) => ({ ...current, points: current.points.filter((point) => point.id !== id) })),
         calculateProject,
         saveProject,
+        workflow,
+        acknowledgeStep,
       }}
     >
       {children}
