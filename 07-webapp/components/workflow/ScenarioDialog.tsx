@@ -9,9 +9,10 @@ import { useDSS } from "../../lib/store";
 interface ScenarioDialogProps {
   open: boolean;
   onClose: () => void;
+  illustrativeHref?: string;
 }
 
-export function ScenarioDialog({ open, onClose }: ScenarioDialogProps) {
+export function ScenarioDialog({ open, onClose, illustrativeHref }: ScenarioDialogProps) {
   const router = useRouter();
   const pathname = usePathname();
   const titleId = useId();
@@ -207,7 +208,7 @@ export function ScenarioDialog({ open, onClose }: ScenarioDialogProps) {
               <button
                 type="button"
                 className="survey-start-option"
-                onClick={() => runAction(() => returnToPreset("ilustratif"), "/dashboard")}
+                onClick={() => runAction(() => returnToPreset("ilustratif"), illustrativeHref ?? "/dashboard")}
               >
                 <strong>Simulasi Jatinangor</strong>
                 <span>AHP hierarki 3 klaster · A3 (0,7674) &gt; A1 (0,5650) · [SIMULASI]</span>

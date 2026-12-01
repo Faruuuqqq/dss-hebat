@@ -1,6 +1,6 @@
 /** Warna penanda atlas dan status data SiPrioCCTV. */
 export const DATA_COLORS = {
-  phase: { 1: "#B70228", 2: "#8A5800", 3: "#1659C4" },
+  phase: { 1: "var(--fase-1-text)", 2: "var(--fase-2-text)", 3: "var(--fase-3-text)" },
   ok: "#457008",
   warn: "#8A5800",
   danger: "#B3261E",

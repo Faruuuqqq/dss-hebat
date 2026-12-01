@@ -58,7 +58,7 @@ export default function AhpPage() {
   const weightTotal = weightRows.reduce((sum, row) => sum + row.weight, 0);
   const topThree = weightRows.slice(0, 3);
 
-  const summary = <section aria-labelledby="bobot-aktif" className="mt-5 border border-line bg-surface p-4 sm:p-6">
+  const summary = <section aria-labelledby="bobot-aktif" className="work-panel mt-5 p-4 sm:p-6">
     <div className="flex flex-wrap items-baseline justify-between gap-2">
       <div>
         <h2 id="bobot-aktif" className="headline">Bobot kriteria aktif</h2>
@@ -120,14 +120,14 @@ export default function AhpPage() {
     const flatMatrix = dataset.ahp_matrix_8x8 ?? [];
     const flatLabels = codes;
     return <div className="frame pb-14">
-      <header className="border-b border-line pb-6 pt-8 sm:pt-10">
+      <header className="work-page-header border-b border-line pb-6 pt-8 sm:pt-10">
         <h1 className="display-2">Tentukan tingkat kepentingan</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
           Bobot menentukan seberapa besar setiap faktor memengaruhi peringkat, bukan nilai risiko lokasi. Model Naskah UTS memakai perbandingan langsung 8×8 (28 pasangan).
         </p>
       </header>
       {summary}
-      <section className="mt-5 space-y-4 border border-line bg-surface p-4 sm:p-6">
+      <section className="work-panel mt-5 space-y-4 p-4 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="headline">Konsistensi penilaian</h2>
           {flat && (
@@ -213,7 +213,7 @@ export default function AhpPage() {
 
   return (
     <div className="frame pb-14">
-      <header className="border-b border-line pb-6 pt-8 sm:pt-10">
+      <header className="work-page-header border-b border-line pb-6 pt-8 sm:pt-10">
         <h1 className="display-2">Tentukan tingkat kepentingan</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
           Bobot menentukan seberapa besar setiap faktor memengaruhi peringkat, bukan nilai risiko lokasi. Gunakan bobot acuan untuk demo, atau sesuaikan penilaian di panel kanan.
@@ -240,7 +240,7 @@ export default function AhpPage() {
 
       <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Matriks klaster */}
-        <section className="space-y-5 border border-line bg-ground p-4 sm:p-6 lg:col-span-7">
+        <section className="work-panel space-y-5 p-4 sm:p-6 lg:col-span-7">
           <div className="space-y-3">
             <h2 className="headline text-ink">Matriks perbandingan klaster</h2>
             <p className="text-[11px] text-ink-soft">
@@ -373,7 +373,7 @@ export default function AhpPage() {
         </section>
 
         {/* Kuesioner responden */}
-        <section className="flex flex-col justify-between gap-5 border border-line bg-ground p-4 sm:p-6 lg:col-span-5">
+        <section className="work-panel flex flex-col justify-between gap-5 p-4 sm:p-6 lg:col-span-5">
           <div>
             <div className="mb-4 flex items-center justify-between gap-2 text-[11px]">
               <h2 className="headline text-ink">Simulasi responden</h2>

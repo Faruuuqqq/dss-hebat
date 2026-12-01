@@ -6,13 +6,12 @@ import { ResultsNav } from "../../components/ResultsNav";
 import React, { useState } from "react";
 import { useDSS } from "../../lib/store";
 import { solveTopsis } from "../../lib/engine/topsis";
-import { rankColor } from "../../lib/palette";
 import { summarizeSensitivity } from "../../lib/insights";
 
 const CC_TIE_TOLERANCE = 1e-9;
 
 export default function SensitivitasPage() {
-  return <SurveyResultGate><SensitivitasPageContent /></SurveyResultGate>;
+  return <SurveyResultGate title="Uji Sensitivitas Bobot"><SensitivitasPageContent /></SurveyResultGate>;
 }
 
 function SensitivitasPageContent() {
@@ -74,7 +73,7 @@ function SensitivitasPageContent() {
   return (
     <div className="frame pb-14">
       <ResultsNav />
-      <header className="border-b border-line pb-6 pt-8 sm:pt-10">
+      <header className="work-page-header border-b border-line pb-6 pt-8 sm:pt-10">
         <h1 className="display-2">Uji Sensitivitas Bobot</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
           Ubah satu bobot kriteria sebesar ±20% untuk melihat dampaknya pada peringkat.
@@ -105,7 +104,7 @@ function SensitivitasPageContent() {
 
       <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Kontrol skenario */}
-        <section className="space-y-5 border border-line bg-ground p-4 sm:p-6 lg:col-span-7">
+        <section className="work-panel space-y-5 p-4 sm:p-6 lg:col-span-7">
           <h2 className="headline text-ink">Skenario</h2>
 
           <div className="space-y-2">
@@ -196,7 +195,7 @@ function SensitivitasPageContent() {
         </section>
 
         {/* Hasil skenario */}
-        <section className="flex h-full flex-col justify-between gap-5 border border-line bg-ground p-4 sm:p-6 lg:col-span-5">
+        <section className="work-panel flex h-full flex-col justify-between gap-5 p-4 sm:p-6 lg:col-span-5">
           <div className="space-y-4">
             <h2 className="headline text-ink">Peringkat pada skenario ini</h2>
 
@@ -242,10 +241,7 @@ function SensitivitasPageContent() {
                   <li key={alt.id} className="border border-line bg-surface p-2.5">
                     <div className="flex items-center justify-between gap-2 text-[13px] font-semibold">
                       <div className="flex min-w-0 items-center gap-2">
-                        <span
-                          className="flex h-5 w-5 shrink-0 items-center justify-center text-[10px] font-semibold text-white"
-                          style={{ background: rankColor() }}
-                        >
+                        <span className="rank-badge flex h-5 w-5 shrink-0 items-center justify-center text-[10px] font-semibold">
                           {newRank}
                         </span>
                         <span className="min-w-0 break-words text-ink">{alt.id} · {alt.nama_segmen}</span>
@@ -259,7 +255,7 @@ function SensitivitasPageContent() {
                       </div>
                     </div>
                     <div className="bar mt-1.5">
-                      <span style={{ width: `${Math.round(cc * 100)}%`, background: rankColor() }} />
+                      <span style={{ width: `${Math.round(cc * 100)}%` }} />
                     </div>
                     <details className="mt-2 text-[12px]">
                       <summary className="cursor-pointer font-semibold text-primary hover:underline">
@@ -387,7 +383,7 @@ function SensitivitasPageContent() {
       </div>
 
       {/* Ringkasan seluruh skenario */}
-      <section className="mt-5 border border-line bg-ground p-4 sm:p-6">
+      <section className="work-panel mt-5 p-4 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
           <h2 className="headline text-ink">Ringkasan {totalScenarios} skenario (8 kriteria × ±20%)</h2>
           <span className="text-[11px] text-ink-soft">

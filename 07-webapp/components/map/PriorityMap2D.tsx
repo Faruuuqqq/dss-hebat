@@ -5,7 +5,7 @@ import { useDSS } from "../../lib/store";
 import { projectLatLngTo2D } from "../../lib/map-projection";
 import cctvEksistingData from "../../data/cctv-eksisting.sim.json";
 import jalanData from "../../data/jalan.sim.json";
-import { DATA_COLORS, mapMarkerColor, rankColor } from "../../lib/palette";
+import { DATA_COLORS, mapMarkerColor } from "../../lib/palette";
 import { MapLegend } from "./MapLegend";
 
 export function PriorityMap2D({ onSelect }: { onSelect: (id: string) => void }) {
@@ -18,7 +18,7 @@ export function PriorityMap2D({ onSelect }: { onSelect: (id: string) => void }) 
   };
 
   return (
-    <div className="relative w-full overflow-hidden border border-line bg-sunken p-3">
+    <div className="map-canvas-2d relative w-full overflow-hidden border border-line p-3">
       <svg
         viewBox="0 0 540 380"
         className="w-full h-auto select-none"
@@ -154,7 +154,7 @@ export function PriorityMap2D({ onSelect }: { onSelect: (id: string) => void }) 
                 <p className="text-[13px] font-semibold text-ink">{hoveredAltId} · {alt?.nama_segmen}</p>
                 <p className="text-ink-soft">{alt?.desa} · {alt?.tipe_segmen}</p>
                 <div className="mt-2 space-y-1 border-t border-line-soft pt-1">
-                  <p>Peringkat: <span className="font-semibold" style={{ color: rankColor() }}>#{rank}</span></p>
+                  <p>Peringkat: <span className="font-semibold text-ink">#{rank}</span></p>
                   <p>Closeness CC: <span className="font-mono font-medium">{cc.toFixed(4)}</span></p>
                   <p>Kelayakan C9: <span className="font-semibold">{c9}/5</span></p>
                   <p>Biaya Titik: <span className="font-medium">Rp {(cost / 1e6).toFixed(1)} Jt</span></p>

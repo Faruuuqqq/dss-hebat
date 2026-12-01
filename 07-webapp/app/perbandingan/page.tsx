@@ -14,7 +14,7 @@ import { compareAllocationItems, type AllocationDelta } from "../../lib/insights
 
 function ComparisonTotals({ title, allocation }: { title: string; allocation: PhaseAllocationResult }) {
   return (
-    <section className="border border-line bg-sunken p-4">
+    <section className="work-panel p-4">
       <h2 className="text-[13px] font-semibold text-ink">{title}</h2>
       <p className="mt-1 font-mono text-[11px] tabular-nums text-ink-soft">Plafon Rp{fmt(allocation.plafonPerFase, 0)} per fase</p>
       <p className="text-[12px] text-ink-soft">
@@ -49,7 +49,7 @@ function DeltaCell({ delta }: { delta: AllocationDelta }) {
 }
 
 export default function ComparisonPage() {
-  return <SurveyResultGate><ComparisonPageContent /></SurveyResultGate>;
+  return <SurveyResultGate title="Bandingkan Skenario"><ComparisonPageContent /></SurveyResultGate>;
 }
 
 function ComparisonPageContent() {
@@ -87,14 +87,14 @@ function ComparisonPageContent() {
   return (
     <div className="frame pb-14">
       <ResultsNav />
-      <header className="border-b border-line pb-6 pt-8 sm:pt-10">
+      <header className="work-page-header border-b border-line pb-6 pt-8 sm:pt-10">
         <h1 className="display-2">Bandingkan Skenario</h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
           Bandingkan preset {baselineName} dengan nilai aktif dan coba plafon berbeda.
         </p>
       </header>
 
-      <section className="mt-5 space-y-3 border border-line bg-ground p-4 sm:p-6">
+      <section className="work-panel mt-5 space-y-3 p-4 sm:p-6">
         <div className="flex flex-wrap items-end gap-3">
           <div>
             <label htmlFor="comparison-budget" className="mb-1 block text-[11px] font-medium text-ink-soft">

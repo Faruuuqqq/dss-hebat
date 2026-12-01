@@ -1,8 +1,0 @@
-/home/faruq/Projects/artcraft-design/overlay.js:21
-  console.log(JSON.stringify(data.labels,null,1).slice(0,3000));
-                                                ^
-
-TypeError: Cannot read properties of undefined (reading 'slice')
-    at /home/faruq/Projects/artcraft-design/overlay.js:21:49
-
-Node.js v24.22.0

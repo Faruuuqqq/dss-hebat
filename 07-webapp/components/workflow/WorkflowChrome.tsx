@@ -25,11 +25,16 @@ const STEPPER_PATHS = new Set(["/dashboard", "/kriteria", "/ahp", "/hasil"]);
 export function WorkflowChrome() {
   const pathname = usePathname();
   if (!WORKSPACE_PATHS.has(pathname)) return null;
+  const isDashboard = pathname === "/dashboard";
 
   return (
     <>
-      <ScenarioContext />
-      {STEPPER_PATHS.has(pathname) && <DecisionStepper current={STEP_BY_PATH[pathname]} />}
+      <ScenarioContext compact={isDashboard} />
+      {STEPPER_PATHS.has(pathname) && (
+        isDashboard
+          ? <div className="hidden lg:block"><DecisionStepper current={STEP_BY_PATH[pathname]} /></div>
+          : <DecisionStepper current={STEP_BY_PATH[pathname]} />
+      )}
     </>
   );
 }
