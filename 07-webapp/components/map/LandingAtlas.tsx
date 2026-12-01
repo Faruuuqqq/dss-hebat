@@ -99,7 +99,14 @@ export function LandingAtlas({ points, phaseIds, selectedId, onSelect }: {
     <div className="landing-atlas">
       <canvas ref={canvas} width={WIDTH * 2} height={HEIGHT * 2} aria-hidden="true" />
       <span className="landing-atlas-road">Jl. Raya Jatinangor</span>
-      <div className="landing-atlas-caption">Peta skematik Jatinangor</div>
+      <div className="landing-atlas-caption">
+        <span>Peta skematik Jatinangor</span>
+        <span className="landing-atlas-legend" aria-hidden="true">
+          <span><i className="is-phase" />Fase aktif</span>
+          <span><i className="is-selected" />Terpilih</span>
+          <span>1–5 Urutan urgensi</span>
+        </span>
+      </div>
       <span className="landing-atlas-north" aria-hidden="true">↑ U</span>
       {markers.map(({ alternative, rank, x, y }) => (
         <button

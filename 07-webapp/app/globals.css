@@ -1682,12 +1682,47 @@ body:has(.landing) .skip-link {
 .landing-atlas-caption, .landing-atlas-north {
   position: absolute;
   z-index: 1;
-  padding: 4px 7px;
+  padding: 5px 8px;
   background: var(--ink);
   font-size: .8125rem;
   font-weight: 550;
 }
-.landing-atlas-caption { inset: auto auto 8px 8px; }
+.landing-atlas-caption {
+  inset: auto auto 8px 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  max-width: calc(100% - 16px);
+}
+.landing-atlas-legend {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: .75rem;
+  font-weight: 500;
+  color: var(--bg);
+}
+.landing-atlas-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.landing-atlas-legend i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.landing-atlas-legend i.is-phase {
+  background: var(--data-selection);
+  border: 1px solid var(--bg);
+}
+.landing-atlas-legend i.is-selected {
+  background: var(--ink);
+  border: 2px solid var(--atlas-active);
+}
 .landing-atlas-north { inset: 8px 8px auto auto; }
 .landing-atlas-road { position: absolute; inset: 55% auto auto 10%; color: var(--data-selection); font-size: .8125rem; pointer-events: none; }
 .landing-pin {
@@ -1733,11 +1768,100 @@ body:has(.landing) .skip-link {
 .landing-rank, .landing-cost { font-variant-numeric: tabular-nums; color: var(--muted); }
 .landing-rank { font-weight: 700; }
 .landing-details { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; font-weight: 650; color: var(--accent-ink); text-decoration: underline; text-underline-offset: .24em; }
-.landing-method { display: grid; gap: 22px; margin-top: clamp(36px, 6vw, 80px); padding-block: clamp(25px, 4vw, 56px); }
+.landing-method { display: grid; gap: 22px; margin-top: clamp(32px, 5vw, 64px); padding-block: clamp(25px, 4vw, 48px); border-top: 1px solid var(--line); }
 .landing-method ol { display: grid; gap: 18px; padding-inline-start: 1.35rem; list-style: decimal; }
 .landing-method li { padding-inline-start: .2rem; }
 .landing-method li::marker { color: var(--accent-ink); font-weight: 700; }
 .landing-method li p, .landing-draft p { margin-top: 6px; max-width: 36ch; color: var(--ink); }
+
+.landing-section {
+  border-top: 1px solid var(--line);
+  padding-block: clamp(26px, 4.5vw, 52px);
+}
+.landing-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.landing-section-head h2,
+.landing-split-copy h2 {
+  font-family: var(--font-display-stack);
+  font-size: clamp(1.45rem, 2.3vw, 2.05rem);
+  line-height: 1.08;
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
+.landing-split {
+  display: grid;
+  gap: 24px 40px;
+}
+.landing-split-copy p {
+  margin-top: 12px;
+  max-width: 54ch;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+.landing-hairline-grid {
+  display: grid;
+  gap: 1px;
+  border: 1px solid var(--line);
+  background: var(--line);
+}
+.landing-hairline-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding: clamp(16px, 2.2vw, 24px);
+  background: var(--bg-raised);
+}
+.landing-stat-value {
+  font-family: var(--font-display-stack);
+  font-size: clamp(1.5rem, 2.5vw, 2.15rem);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.landing-card-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .8125rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+.landing-card-kicker i {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+}
+.landing-card-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: .875rem;
+  font-weight: 650;
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-underline-offset: .24em;
+}
+.landing-cta-band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--line);
+  padding-block: 28px 16px;
+}
+
 @media (max-width: 600px) {
   .landing-title strong { font-size: clamp(2.5rem, 15.6vw, 5.8rem); }
 }
@@ -1745,13 +1869,19 @@ body:has(.landing) .skip-link {
   .landing-board { grid-template-columns: minmax(0, 1.45fr) minmax(18rem, 1fr); }
   .landing-atlas { min-height: 375px; }
   .landing-method ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+  .landing-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .landing-clusters-grid,
+  .landing-paths-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (min-width: 900px) {
   .landing-hero { grid-template-columns: minmax(0, 1fr) minmax(16rem, .39fr); }
   .landing-intro { padding-bottom: .2rem; }
+  .landing-split { grid-template-columns: minmax(0, .95fr) minmax(0, 1.35fr); align-items: start; }
 }
 @media (min-width: 1100px) {
   .landing-method { grid-template-columns: minmax(0, .75fr) minmax(0, 2fr); }
+  .landing-clusters-grid,
+  .landing-paths-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
 @media (prefers-reduced-motion: no-preference) {
