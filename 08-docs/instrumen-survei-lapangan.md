@@ -1,10 +1,10 @@
 # Instrumen Survei Lapangan — SiPrioCCTV Jatinangor
 
 **Status:** instrumen siap-pakai (template). **Belum dijalankan** — validasi lapangan menunggu pelaksanaan survei.
-**Fungsi:** mengganti sel dataset **hybrid/estimasi** (`08-docs/data-dan-sumber.md` §10) dengan nilai **empiris** untuk A1–A5, sekaligus mengunci koordinat GPS tiap titik.
+**Fungsi:** mencatat koordinat dan nilai empiris untuk segmen yang lolos peninjauan awal dalam [daftar A1–A10](data-dan-sumber.md#101-daftar-kandidat-survei-a1a10) dan [daftar tambahan A11–A15](data-dan-sumber.md#103-kandidat-tambahan-a11a15).
 **Sumber kebenaran model:** `dss_revisi_markdown/dss_revisi.md`.
 
-> Cara pakai: cetak/digitalkan tabel di bawah. Satu tim (2–3 orang) per segmen. Setelah terisi, ganti nilai pada `07-webapp/data/ilustratif.json` & `naskah-uts.json`, lalu jalankan `npm run parity`.
+Gunakan satu salinan lembar pengukuran per segmen. Isi ID kandidat dan pakai batas jalan yang sama untuk seluruh pengukuran. Catat sumber dan tanggal setiap nilai.
 
 ---
 
@@ -19,26 +19,38 @@ Ambil 3–5 titik di sepanjang segmen, catat titik wakil (titik CCTV diusulkan).
 | A3 | Persimpangan Hegarmanah | | | | | | |
 | A4 | Gang Cipacing | | | | | | |
 | A5 | Ruas Jalan Cileles | | | | | | |
+| A6 | Jalan Ciseke RW 03, Cikeruh | | | | | | |
+| A7 | Jalan Caringin, Sayang | | | | | | |
+| A8 | Akses Perumahan Wangsa Rajasa, Cibeusi | | | | | | |
+| A9 | Halte IPDN B | | | | | | |
+| A10 | Belokan depan SMPN 1 Jatinangor, Hegarmanah | | | | | | |
+| A11 | Akses Puri Indah, Dusun Ciawi RW 07, Cikeruh | | | | | | |
+| A12 | Jalan Sukawening RT 04/RW 06, Hegarmanah | | | | | | |
+| A13 | Pertigaan dekat Darul Fatwa, RT 05/RW 05 Jatiroke | | | | | | |
+| A14 | Jalur Taraju–Kiaraberes, sisi Cipacing | | | | | | |
+| A15 | Jalur pejalan kaki di luar Gerbang D Unpad | | | | | | |
 | EX-01 | ETLE (Jl. Raya Jatinangor) | | | | | | |
 | EX-02 | Kamera eksisting lain (bila ada) | | | | | | |
 
 Alat: aplikasi peta ponsel (akurasi ≤ 5 m), foto tiang/lokasi, catat patokan (nama warung/POI).
 
+Catat awal, akhir, dan panjang segmen. Periksa A2 dan A6 pada kunjungan yang sama. Jika cakupan segmennya sama atau bertumpang tindih secara substantif, gunakan satu entri A2 untuk perankingan.
+
 ---
 
 ## 2. Counting mobilitas malam → **C2** (orang/jam)
 
-Wajib segmen yang sama, satu malam **18.00–24.00**, per jam. Pisahkan pejalan kaki & kendaraan.
+Gunakan segmen yang sama dan catat arus per jam pada **18.00–24.00**. Pisahkan orang dan kendaraan. Jika penghuni kendaraan ikut dihitung, catat jumlah orangnya pada kolom tersendiri sebelum menentukan total orang per jam.
 
-| Jam | Pejalan (orang) | Motor | Mobil | Total |
-|---|---:|---:|---:|---:|
-| 18.00–19.00 | | | | |
-| 19.00–20.00 | | | | |
-| 20.00–21.00 | | | | |
-| 21.00–22.00 | | | | |
-| 22.00–23.00 | | | | |
-| 23.00–24.00 | | | | |
-| **Rata-rata/jam (→ C2)** | | | | |
+| Jam | Pejalan (orang) | Motor (unit) | Mobil (unit) | Penghuni kendaraan (orang) | Total orang |
+|---|---:|---:|---:|---:|---:|
+| 18.00–19.00 | | | | | |
+| 19.00–20.00 | | | | | |
+| 20.00–21.00 | | | | | |
+| 21.00–22.00 | | | | | |
+| 22.00–23.00 | | | | | |
+| 23.00–24.00 | | | | | |
+| **Rata-rata/jam (→ C2)** | | | | | |
 
 Ulangi ≥ 2 malam (hari kerja + akhir pekan), ambil rata-rata.
 
@@ -66,9 +78,9 @@ Ulangi ≥ 2 malam (hari kerja + akhir pekan), ambil rata-rata.
 
 ## 4. POI rentan radius 150 m → **C8** (unit)
 
-Hitung dalam radius 150 m dari titik usulan: warung/makan 24 jam, ATM, minimarket, halte, laundry, bengkel, apotek.
+Hitung dalam radius 150 m dari titik usulan. Kategori awal mengikuti Tabel VII, yaitu indekos, ATM, warung 24 jam, dan gerbang. Jika ada kategori tambahan, catat definisinya dan terapkan secara konsisten di semua segmen.
 
-| ID | Warung 24j | ATM | Minimarket | Halte | Lain | **Total (→ C8)** |
+| ID | Indekos | ATM | Warung 24 jam | Gerbang | Lain | **Total (→ C8)** |
 |---|---:|---:|---:|---:|---:|---:|
 | A1 | | | | | | |
 | A2 | | | | | | |
@@ -124,8 +136,8 @@ Isi satu lembar per responden; uji CR tiap lembar sebelum agregasi.
 
 ## 7. Setelah terisi
 
-1. Ganti nilai `values.*.kriteria.C1..C8`, `c9`, `biaya_rp` di `07-webapp/data/ilustratif.json` & `naskah-uts.json`; ganti `lat/lng` dari §1.
-2. Jalankan `cd 07-webapp && npm run parity` — pastikan paritas kanonik tetap lulus (angka UTS lama sebagai pembanding), dan `npm run verify`.
-3. Catat sumber & tanggal tiap sel (jejak audit), lalu perbarui `08-docs/data-dan-sumber.md` §10.
+1. Lengkapi bukti C1, C4, C5, C6, dan C7 dengan [panduan per kriteria](data-dan-sumber.md#101-daftar-kandidat-survei-a1a10). Tandai data yang belum tersedia sebelum membentuk matriks perankingan.
+2. Masukkan segmen terpilih, koordinat, dan nilai terverifikasi ke **Skenario Saya**. Gunakan C1–C8 untuk perankingan serta C9 dan RAB untuk alokasi fase.
+3. Ekspor skenario dalam JSON dan simpan lembar survei bersamanya. Perbarui catatan sumber di `08-docs/data-dan-sumber.md` §10.
 
 > Catatan kejujuran: selama survei belum dijalankan, seluruh nilai per-segmen tetap **estimasi terdokumentasi** dan wajib diberi label `[SIMULASI]` di aplikasi maupun paper.

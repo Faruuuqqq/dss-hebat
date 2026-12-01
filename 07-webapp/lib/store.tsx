@@ -6,13 +6,15 @@ import React, { createContext, useContext, useEffect, useMemo, useState } from "
 import ilustratifData from "../data/ilustratif.json";
 import naskahUtsData from "../data/naskah-uts.json";
 import { FullDSSResult, solveDataset, SolveDatasetInput } from "./engine/index.ts";
-import type { Alternative, AlternativeValue } from "./engine/index.ts";
+import type { Alternative, AlternativeValue, RecordedInput } from "./engine/index.ts";
 import {
   clearScenario,
   cloneFromPreset,
   loadScenario,
+  KRITERIA_URGENSI,
   saveScenario,
   SCENARIO_VERSION,
+  validCriterionValue,
 } from "./scenario.ts";
 import type { ScenarioState } from "./scenario.ts";
 
@@ -21,8 +23,10 @@ export type MapMode = "urgensi" | "c9" | "gap";
 
 interface DSSContextType {
   datasetId: string;
+  hydrated: boolean;
   setDatasetId: (id: string) => void;
   dataset: SolveDatasetInput;
+  baselineDataset: SolveDatasetInput;
   result: FullDSSResult;
   role: Role;
   setRole: (role: Role) => void;
@@ -40,9 +44,10 @@ interface DSSContextType {
   updatePairwiseScore: (kelompok: string, level: string, critA: string, critB: string, val: number) => void;
   resetDataset: () => void;
   scenario: ScenarioState | null;
+  persistScenarioValues: (updates?: Record<string, AlternativeValue>) => boolean;
   startScenario: () => void;
   discardScenario: () => void;
-  applyScenario: (s: ScenarioState) => void;
+  importScenario: (s: ScenarioState) => boolean;
   addAlternative: (alt: Alternative, value: AlternativeValue) => void;
   removeAlternative: (id: string) => void;
   draftLatLng: [number, number] | null;
@@ -58,6 +63,15 @@ const rawDatasets: Record<string, SolveDatasetInput> = {
   ilustratif: ilustratifData as unknown as SolveDatasetInput,
   naskah_uts: naskahUtsData as unknown as SolveDatasetInput,
 };
+
+const storageErrorMessage = "Skenario gagal disimpan. Penyimpanan browser mungkin penuh atau diblokir.";
+
+function recordValues(value: AlternativeValue, method: RecordedInput["method"], recordedAt: string): AlternativeValue {
+  const inputEvidence = Object.fromEntries([...KRITERIA_URGENSI, "C9", "RAB"].map(
+    (code) => [code, { method, recordedAt }],
+  ));
+  return { ...value, inputEvidence };
+}
 
 export function DSSProvider({ children }: { children: React.ReactNode }) {
   const [datasetId, setDatasetIdState] = useState<string>("ilustratif");
@@ -94,9 +108,19 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
     setStorageError(null);
   };
 
+  const importScenario = (s: ScenarioState) => {
+    if (!saveScenario(s)) {
+      setStorageError(storageErrorMessage);
+      return false;
+    }
+    applyScenario(s);
+    return true;
+  };
+
   useEffect(() => {
     const stored = loadScenario();
-    if (stored) applyScenario(stored);
+    if (stored && "scenario" in stored) applyScenario(stored.scenario);
+    if (stored && "error" in stored) setStorageError(`Skenario tersimpan tidak bisa dipulihkan. ${stored.error}`);
     setHydrated(true);
   }, []);
 
@@ -116,17 +140,45 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!hydrated || !scenario) return;
     if (!saveScenario(scenario)) {
-      setStorageError("Skenario gagal disimpan ke browser (storage penuh atau diblokir).");
+      setStorageError(storageErrorMessage);
     }
   }, [hydrated, scenario]);
+
+  const persistScenarioValues = (updates: Record<string, AlternativeValue> = {}) => {
+    const current = scenario ?? cloneFromPreset(
+      { ...baseData, id: datasetId },
+      values,
+      pairwise,
+      plafonPerFase,
+      c9MinFase1,
+    );
+    const recordedAt = new Date().toISOString();
+    const importedValues = Object.fromEntries(Object.entries(updates).map(([id, value]) => [
+      id, recordValues(value, "csv", recordedAt),
+    ]));
+    const next = { ...current, values: { ...current.values, ...importedValues } };
+    if (!saveScenario(next)) {
+      setStorageError(storageErrorMessage);
+      return false;
+    }
+    setScenarioAlts(next.alternatives);
+    setScenarioPreset(next.preset);
+    setValues(next.values);
+    setStorageError(null);
+    return true;
+  };
+
+  const restorePresetValues = (next: SolveDatasetInput) => {
+    setPlafonPerFase(next.plafon_per_fase_rp || 15_000_000);
+    setC9MinFase1(next.c9_min_fase1 || 3);
+    setValues(next.values);
+    setPairwise(next.pairwise ?? []);
+  };
 
   const setDatasetId = (newId: string) => {
     setDatasetIdState(newId);
     const next = rawDatasets[newId] ?? rawDatasets.ilustratif;
-    setPlafonPerFase(next.plafon_per_fase_rp || 15_000_000);
-    setC9MinFase1(next.c9_min_fase1 || 3);
-    setValues(JSON.parse(JSON.stringify(next.values)));
-    setPairwise(JSON.parse(JSON.stringify(next.pairwise || [])));
+    restorePresetValues(next);
     if (next.alternatives.length > 0) {
       setSelectedAltId(next.alternatives[0].id);
     }
@@ -147,17 +199,17 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
   };
 
   const discardScenario = () => {
-    clearScenario();
+    if (!clearScenario()) {
+      setStorageError("Skenario gagal dihapus dari penyimpanan browser.");
+      return;
+    }
     setScenarioAlts(null);
     setScenarioPreset(null);
     setDraftLatLng(null);
     setPickMode(false);
     setStorageError(null);
     const next = rawDatasets[datasetId] ?? rawDatasets.ilustratif;
-    setValues(JSON.parse(JSON.stringify(next.values)));
-    setPairwise(JSON.parse(JSON.stringify(next.pairwise || [])));
-    setPlafonPerFase(next.plafon_per_fase_rp || 15_000_000);
-    setC9MinFase1(next.c9_min_fase1 || 3);
+    restorePresetValues(next);
     setSelectedAltId(next.alternatives[0]?.id ?? "A3");
   };
 
@@ -167,7 +219,8 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
       alt,
     ]);
     setScenarioPreset((prev) => prev ?? datasetId);
-    setValues((prev) => ({ ...prev, [alt.id]: value }));
+    const addedValues = recordValues(value, "manual", new Date().toISOString());
+    setValues((prev) => ({ ...prev, [alt.id]: addedValues }));
     setSelectedAltId(alt.id);
     setStorageError(null);
   };
@@ -189,36 +242,25 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
     setStorageError(null);
   };
 
-  const updateCriterionValue = (altId: string, criterionCode: string, val: number) => {
+  const updateValue = (id: string, code: string, next: number) => {
+    if (!validCriterionValue(code, next)) return;
+    const recordedAt = new Date().toISOString();
     setValues((prev) => {
-      const copy = JSON.parse(JSON.stringify(prev));
-      if (!copy[altId]) {
-        copy[altId] = { kriteria: {}, c9: 3, biaya_rp: 0 };
-      }
-      copy[altId].kriteria[criterionCode] = val;
-      return copy;
-    });
-  };
+      const value = prev[id] ?? { kriteria: {}, c9: 3, biaya_rp: 0 };
+      const old = code === "C9" ? value.c9 : code === "RAB" ? value.biaya_rp : value.kriteria[code];
+      if (old === next) return prev;
 
-  const updateC9Value = (altId: string, val: number) => {
-    setValues((prev) => {
-      const copy = JSON.parse(JSON.stringify(prev));
-      if (!copy[altId]) {
-        copy[altId] = { kriteria: {}, c9: 3, biaya_rp: 0 };
-      }
-      copy[altId].c9 = val;
-      return copy;
-    });
-  };
-
-  const updateCostValue = (altId: string, val: number) => {
-    setValues((prev) => {
-      const copy = JSON.parse(JSON.stringify(prev));
-      if (!copy[altId]) {
-        copy[altId] = { kriteria: {}, c9: 3, biaya_rp: 0 };
-      }
-      copy[altId].biaya_rp = val;
-      return copy;
+      const fields = code === "C9" ? { c9: next } : code === "RAB" ? { biaya_rp: next } : {
+        kriteria: { ...value.kriteria, [code]: next },
+      };
+      return {
+        ...prev,
+        [id]: {
+          ...value,
+          ...fields,
+          inputEvidence: { ...value.inputEvidence, [code]: { method: "manual", recordedAt } },
+        },
+      };
     });
   };
 
@@ -262,11 +304,7 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
       discardScenario();
       return;
     }
-    const next = rawDatasets[datasetId] ?? rawDatasets.ilustratif;
-    setPlafonPerFase(next.plafon_per_fase_rp || 15_000_000);
-    setC9MinFase1(next.c9_min_fase1 || 3);
-    setValues(JSON.parse(JSON.stringify(next.values)));
-    setPairwise(JSON.parse(JSON.stringify(next.pairwise || [])));
+    restorePresetValues(baseData);
   };
 
   const currentDatasetInput = useMemo<SolveDatasetInput>(() => {
@@ -291,8 +329,10 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
     <DSSContext.Provider
       value={{
         datasetId,
+        hydrated,
         setDatasetId,
         dataset: currentDatasetInput,
+        baselineDataset: baseData,
         result,
         role,
         setRole,
@@ -304,15 +344,16 @@ export function DSSProvider({ children }: { children: React.ReactNode }) {
         setPlafonPerFase,
         c9MinFase1,
         setC9MinFase1,
-        updateCriterionValue,
-        updateC9Value,
-        updateCostValue,
+        updateCriterionValue: updateValue,
+        updateC9Value: (id, value) => updateValue(id, "C9", value),
+        updateCostValue: (id, value) => updateValue(id, "RAB", value),
         updatePairwiseScore,
         resetDataset,
         scenario,
+        persistScenarioValues,
         startScenario,
         discardScenario,
-        applyScenario,
+        importScenario,
         addAlternative,
         removeAlternative,
         draftLatLng,

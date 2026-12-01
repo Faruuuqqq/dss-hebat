@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import dynamic from "next/dynamic";
 import { PriorityMap2D } from "./PriorityMap2D";
+import { useDSS } from "../../lib/store";
 
 export type MapViewType = "gis" | "2d";
 
@@ -11,29 +12,17 @@ const PriorityMapGIS = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="w-full h-[280px] sm:h-[340px] md:h-[380px] rounded-xl bg-[#EAF0EE] border border-[#DDE3E1] flex items-center justify-center text-xs text-[#55625F]">
+      <div className="flex h-[280px] w-full items-center justify-center border border-line bg-sunken text-[12px] text-ink-soft sm:h-[340px] md:h-[380px]">
         <svg
-          className="w-5 h-5 mr-2 animate-spin text-[#0E6B66]"
+          className="mr-2 h-5 w-5 animate-spin text-primary"
           viewBox="0 0 24 24"
           fill="none"
           aria-hidden="true"
         >
-          <circle
-            cx="12"
-            cy="12"
-            r="10"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeOpacity="0.25"
-          />
-          <path
-            d="M12 2a10 10 0 0 1 10 10"
-            stroke="currentColor"
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
+          <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeOpacity="0.25" />
+          <path d="M12 2a10 10 0 0 1 10 10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
         </svg>
-        Memuat peta GIS Jatinangor...
+        Memuat peta GIS Jatinangor…
       </div>
     ),
   }
@@ -41,40 +30,28 @@ const PriorityMapGIS = dynamic(
 
 /**
  * Panel peta prioritas: pemilih tampilan GIS (Leaflet/OSM) dan 2D skematik (SVG).
- * Tampilan 3D Three.js dihapus agar fokus pada peta dasar nyata.
  */
-export function PriorityMapPanel() {
+export function PriorityMapPanel({ onSelect }: { onSelect: (id: string) => void }) {
   const [viewType, setViewType] = useState<MapViewType>("gis");
+  const { pickMode } = useDSS();
+  const visibleView = pickMode ? "gis" : viewType;
 
   const switcherHeader = (
-    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-[#DDE3E1]">
-      <span className="text-xs font-semibold text-[#55625F]">Mode Visualisasi Peta:</span>
-      <div
-        className="inline-flex items-center gap-1 bg-white p-1 rounded-lg border border-[#DDE3E1]"
-        role="group"
-        aria-label="Pilih Jenis Visualisasi Peta"
-      >
+    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
+      <span className="text-[11px] font-medium text-ink-soft">Mode visualisasi</span>
+      <div className="segmented" role="group" aria-label="Pilih Jenis Visualisasi Peta">
         <button
           type="button"
-          aria-pressed={viewType === "gis"}
+          aria-pressed={visibleView === "gis"}
           onClick={() => setViewType("gis")}
-          className={`px-2.5 py-1 rounded text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer ${
-            viewType === "gis"
-              ? "bg-[#0E6B66] text-white shadow-xs"
-              : "text-[#55625F] hover:text-[#14201F]"
-          }`}
         >
           GIS (OSM)
         </button>
         <button
           type="button"
-          aria-pressed={viewType === "2d"}
+          aria-pressed={visibleView === "2d"}
+          disabled={pickMode}
           onClick={() => setViewType("2d")}
-          className={`px-2.5 py-1 rounded text-[11px] sm:text-xs font-semibold transition-colors cursor-pointer ${
-            viewType === "2d"
-              ? "bg-[#0E6B66] text-white shadow-xs"
-              : "text-[#55625F] hover:text-[#14201F]"
-          }`}
         >
           2D Skematik
         </button>
@@ -83,9 +60,10 @@ export function PriorityMapPanel() {
   );
 
   return (
-    <div className="relative w-full rounded-2xl bg-[#EAF0EE] border border-[#DDE3E1] overflow-hidden p-4">
+    <div className="map-shell relative w-full overflow-hidden p-3">
       {switcherHeader}
-      {viewType === "gis" ? <PriorityMapGIS /> : <PriorityMap2D />}
+      <div hidden={visibleView !== "gis"}><PriorityMapGIS onSelect={onSelect} /></div>
+      {visibleView === "2d" && <PriorityMap2D onSelect={onSelect} />}
     </div>
   );
 }

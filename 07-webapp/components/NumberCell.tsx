@@ -29,6 +29,7 @@ type Props = {
   id?: string;
   min?: number;
   max?: number;
+  integer?: boolean;
   /** Jumlah desimal tetap saat tidak fokus. Kosong = tampilan ringkas. */
   decimals?: number;
   className?: string;
@@ -43,6 +44,7 @@ export function NumberCell({
   id: idProp,
   min,
   max,
+  integer = false,
   decimals,
   className = "",
   widthClass = "",
@@ -52,7 +54,7 @@ export function NumberCell({
   const id = idProp ?? generatedId;
 
   const clamp = (v: number): number => {
-    let out = v;
+    let out = integer ? Math.round(v) : v;
     if (min !== undefined) out = Math.max(min, out);
     if (max !== undefined) out = Math.min(max, out);
     return out;

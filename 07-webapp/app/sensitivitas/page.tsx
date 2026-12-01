@@ -1,8 +1,12 @@
 "use client";
 
+import { ResultsNav } from "../../components/ResultsNav";
+
 import React, { useState } from "react";
 import { useDSS } from "../../lib/store";
 import { solveTopsis } from "../../lib/engine/topsis";
+import { DATA_COLORS, rankColor } from "../../lib/palette";
+import { summarizeSensitivity } from "../../lib/insights";
 
 export default function SensitivitasPage() {
   const { dataset, result } = useDSS();
@@ -53,58 +57,54 @@ export default function SensitivitasPage() {
     .map((i) => dataset.alternatives[i].id)
     .join(" > ");
   const isFullOrderPreserved = scenarioOrder === baseOrder;
-
-  const getRankBadgeClass = (rank: number) => {
-    switch (rank) {
-      case 1: return "bg-[#A8231A] text-white";
-      case 2: return "bg-[#B45309] text-white";
-      case 3: return "bg-[#8A6A00] text-white";
-      case 4: return "bg-[#2F6F8F] text-white";
-      default: return "bg-[#55625F] text-white";
-    }
-  };
-
-  const getRankBarClass = (rank: number) => {
-    switch (rank) {
-      case 1: return "bg-[#A8231A]";
-      case 2: return "bg-[#B45309]";
-      case 3: return "bg-[#8A6A00]";
-      case 4: return "bg-[#2F6F8F]";
-      default: return "bg-[#55625F]";
-    }
-  };
+  const insight = summarizeSensitivity(result.sensitivity);
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-[#14201F] tracking-tight">
-          Uji Sensitivitas Bobot
-        </h1>
-        <p className="text-xs sm:text-sm text-[#55625F] mt-0.5">
-          Ubah satu bobot kriteria sebesar ±20% (one-at-a-time), lalu lihat apakah peringkat berubah. Hitungan TOPSIS dijalankan ulang langsung.
+    <div className="frame pb-14">
+      <ResultsNav />
+      <header className="border-b border-line pb-6 pt-8 sm:pt-10">
+        <h1 className="display-2">Uji Sensitivitas Bobot</h1>
+        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
+          Ubah satu bobot kriteria sebesar ±20% untuk melihat dampaknya pada peringkat.
         </p>
-      </div>
+      </header>
 
-      {/* Top Grid: Scenario Controls & Interactive Results */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-        {/* Left Column: Scenario Controls */}
-        <div className="lg:col-span-7 bg-white p-4 sm:p-6 rounded-2xl border border-[#DDE3E1] shadow-xs space-y-4 sm:space-y-5">
-          <h2 className="font-bold text-sm sm:text-base text-[#14201F]">Skenario</h2>
+      <section aria-labelledby="sensitivity-insight" className="mt-5 border border-line bg-ground p-4 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
+          <div>
+            <h2 id="sensitivity-insight" className="headline text-ink">Kesimpulan ketahanan keputusan</h2>
+            <p className="mt-1 text-[13px] text-ink-soft">Ringkasan ini membaca seluruh {result.sensitivity.summary.totalScenarios} skenario, bukan hanya kontrol yang sedang dipilih.</p>
+          </div>
+          <span className={`chip ${insight.rank1Stable ? "chip-ok" : "chip-warn"}`}>
+            Peringkat 1 {insight.rank1Stable ? "stabil" : "berubah"}
+          </span>
+        </div>
+        <div className="mt-4 grid gap-px border border-line bg-line sm:grid-cols-3">
+          <div className="bg-sunken p-3"><p className="text-[10px] uppercase tracking-[0.08em] text-ink-soft">Peringkat 1 tetap</p><p className="mt-1 text-lg font-semibold tabular-nums text-ink">{result.sensitivity.summary.rank1PreservedCount}/{result.sensitivity.summary.totalScenarios}</p></div>
+          <div className="bg-sunken p-3"><p className="text-[10px] uppercase tracking-[0.08em] text-ink-soft">Urutan penuh tetap</p><p className="mt-1 text-lg font-semibold tabular-nums text-ink">{result.sensitivity.summary.fullOrderPreservedCount}/{result.sensitivity.summary.totalScenarios}</p></div>
+          <div className="bg-sunken p-3"><p className="text-[10px] uppercase tracking-[0.08em] text-ink-soft">Rank reversal</p><p className="mt-1 text-lg font-semibold tabular-nums text-ink">{insight.reversalCount}</p></div>
+        </div>
+        <p className="mt-3 text-[12px] leading-relaxed text-ink-soft">
+          {insight.rank1Stable
+            ? `Segmen peringkat pertama tetap sama pada seluruh skenario. Urutan lengkap berubah pada ${insight.reversalCount} skenario${insight.reversalScenarios.length ? ` (${insight.reversalScenarios.join(", ")})` : ""}.`
+            : `Peringkat pertama berubah pada sebagian skenario. Periksa tabel dan bobot terkait sebelum mengambil keputusan final.`}
+        </p>
+      </section>
 
-          {/* Criteria Chips */}
+      <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        {/* Kontrol skenario */}
+        <section className="space-y-5 border border-line bg-ground p-4 sm:p-6 lg:col-span-7">
+          <h2 className="headline text-ink">Skenario</h2>
+
           <div className="space-y-2">
-            <span className="text-xs font-semibold text-[#55625F] block">Kriteria yang diubah</span>
-            <div className="flex flex-wrap gap-1.5 sm:gap-2">
+            <span className="block text-[11px] font-semibold text-ink-soft">Kriteria yang diubah</span>
+            <div className="flex flex-wrap gap-1.5">
               {criteriaList.map((c) => (
                 <button
                   key={c.code}
                   onClick={() => setActiveCrit(c.code)}
-                  className={`px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
-                    activeCrit === c.code
-                      ? "bg-[#0E6B66] text-white shadow-xs"
-                      : "bg-[#EEF2F1] text-[#3D4A47] hover:bg-[#DDE3E1]"
-                  }`}
+                  aria-pressed={activeCrit === c.code}
+                  className={`map-btn ${activeCrit === c.code ? "is-active" : ""}`}
                 >
                   {c.label}
                 </button>
@@ -112,47 +112,29 @@ export default function SensitivitasPage() {
             </div>
           </div>
 
-          {/* Delta Segmented Buttons */}
           <div className="space-y-2">
-            <span className="text-xs font-semibold text-[#55625F] block">Perubahan bobot</span>
-            <div className="grid grid-cols-3 gap-2 bg-[#EEF2F1] p-1.5 rounded-xl border border-[#DDE3E1]">
-              <button
-                onClick={() => setActiveDelta(-0.2)}
-                className={`py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  activeDelta === -0.2
-                    ? "bg-[#0E6B66] text-white shadow-xs"
-                    : "text-[#55625F] hover:text-[#14201F]"
-                }`}
-              >
-                −20%
-              </button>
-              <button
-                onClick={() => setActiveDelta(0)}
-                className={`py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  activeDelta === 0
-                    ? "bg-[#0E6B66] text-white shadow-xs"
-                    : "text-[#55625F] hover:text-[#14201F]"
-                }`}
-              >
-                0%
-              </button>
-              <button
-                onClick={() => setActiveDelta(0.2)}
-                className={`py-2 text-xs font-bold rounded-lg transition-all cursor-pointer ${
-                  activeDelta === 0.2
-                    ? "bg-[#0E6B66] text-white shadow-xs"
-                    : "text-[#55625F] hover:text-[#14201F]"
-                }`}
-              >
-                +20%
-              </button>
+            <span className="block text-[11px] font-semibold text-ink-soft">Perubahan bobot</span>
+            <div className="segmented w-full" role="group" aria-label="Perubahan bobot">
+              {[
+                { value: -0.2, label: "−20%" },
+                { value: 0, label: "0%" },
+                { value: 0.2, label: "+20%" },
+              ].map((option) => (
+                <button
+                  key={option.label}
+                  onClick={() => setActiveDelta(option.value)}
+                  aria-pressed={activeDelta === option.value}
+                  className="flex-1"
+                >
+                  {option.label}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* Weights After Renormalization */}
-          <div className="space-y-3 pt-2 border-t border-[#EEF2F1]">
-            <span className="text-xs font-semibold text-[#55625F] block">Bobot setelah renormalisasi</span>
-            <div className="space-y-2">
+          <div className="space-y-3 border-t border-line pt-4">
+            <span className="block text-[11px] font-semibold text-ink-soft">Bobot setelah renormalisasi</span>
+            <div className="space-y-2.5">
               {critCodes.map((code) => {
                 const wNew = scenarioWeights[code] ?? 0;
                 const wOld = baseWeights[code] ?? 0;
@@ -160,23 +142,25 @@ export default function SensitivitasPage() {
 
                 return (
                   <div key={code} className="space-y-1">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className={`font-semibold ${isTarget ? "text-[#0E6B66]" : "text-[#14201F]"}`}>
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className={`font-medium ${isTarget ? "text-primary" : "text-ink"}`}>
                         {criteriaList.find((c) => c.code === code)?.label}
                       </span>
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-[#14201F]">
+                      <span className="flex items-center gap-1.5">
+                        <span className="font-semibold tabular-nums text-ink">
                           {(wNew * 100).toFixed(1).replace(".", ",")}%
                         </span>
-                        <span className="text-[11px] text-[#475467]">
+                        <span className="text-[10px] text-ink-soft">
                           (awal {(wOld * 100).toFixed(1).replace(".", ",")}%)
                         </span>
-                      </div>
+                      </span>
                     </div>
-                    <div className="w-full bg-[#EEF2F1] h-1.5 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${isTarget ? "bg-[#0E6B66]" : "bg-[#55625F]"}`}
-                        style={{ width: `${Math.round(wNew * 100)}%` }}
+                    <div className="bar h-1.5">
+                      <span
+                        style={{
+                          width: `${Math.round(wNew * 100)}%`,
+                          background: isTarget ? DATA_COLORS.accentInk : DATA_COLORS.muted,
+                        }}
                       />
                     </div>
                   </div>
@@ -184,31 +168,21 @@ export default function SensitivitasPage() {
               })}
             </div>
           </div>
-        </div>
+        </section>
 
-        {/* Right Column: Interactive Results */}
-        <div className="lg:col-span-5 bg-white p-4 sm:p-6 rounded-2xl border border-[#DDE3E1] shadow-xs space-y-4 sm:space-y-5 flex flex-col justify-between">
+        {/* Hasil skenario */}
+        <section className="flex h-full flex-col justify-between gap-5 border border-line bg-ground p-4 sm:p-6 lg:col-span-5">
           <div className="space-y-4">
-            <h2 className="font-bold text-base text-[#14201F]">Peringkat pada skenario ini</h2>
+            <h2 className="headline text-ink">Peringkat pada skenario ini</h2>
 
-            {/* Badges */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 bg-[#E3F1EF] text-[#0E6B66] border border-[#BDE0DB] rounded-lg text-xs font-bold">
-                Peringkat 1 tetap: {scenarioTopAlt.id}
-              </span>
-              <span
-                className={`px-3 py-1 rounded-lg text-xs font-bold border ${
-                  isFullOrderPreserved
-                    ? "bg-[#E3F1EF] text-[#0E6B66] border-[#BDE0DB]"
-                    : "bg-[#FFF1D6] text-[#7A4300] border-[#F5DEB3]"
-                }`}
-              >
+              <span className="chip chip-ok">Peringkat 1 tetap: {scenarioTopAlt.id}</span>
+              <span className={`chip ${isFullOrderPreserved ? "chip-ok" : "chip-warn"}`}>
                 {isFullOrderPreserved ? "Urutan penuh tetap" : "Urutan penuh berubah"}
               </span>
             </div>
 
-            {/* Alternative Ranks List */}
-            <div className="space-y-3.5 pt-2">
+            <div className="space-y-3.5 pt-1">
               {scenarioTopsis.sortedIndices.map((origIdx, newRankIdx) => {
                 const alt = dataset.alternatives[origIdx];
                 const newRank = newRankIdx + 1;
@@ -218,33 +192,29 @@ export default function SensitivitasPage() {
 
                 return (
                   <div key={alt.id} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs font-semibold">
-                      <div className="flex items-center gap-2">
-                        <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${getRankBadgeClass(newRank)}`}>
+                    <div className="flex items-center justify-between gap-2 text-[12px] font-semibold">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <span
+                          className="flex h-5 w-5 shrink-0 items-center justify-center text-[10px] font-semibold text-white"
+                          style={{ background: rankColor(newRank) }}
+                        >
                           {newRank}
                         </span>
-                        <span className="text-[#14201F]">{alt.id} · {alt.nama_segmen}</span>
+                        <span className="truncate text-ink">{alt.id} · {alt.nama_segmen}</span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-mono text-[#14201F]">{cc.toFixed(4).replace(".", ",")}</span>
+                      <div className="flex shrink-0 items-center gap-2">
+                        <span className="tnum text-ink">{cc.toFixed(4).replace(".", ",")}</span>
                         <span
-                          className={`text-[11px] font-bold ${
-                            diff > 0
-                              ? "text-[#0E6B66]"
-                              : diff < 0
-                              ? "text-[#A8231A]"
-                              : "text-[#475467]"
+                          className={`text-[11px] font-semibold ${
+                            diff > 0 ? "text-ok" : diff < 0 ? "text-danger" : "text-ink-soft"
                           }`}
                         >
                           {diff > 0 ? `▲ naik ${diff}` : diff < 0 ? `▼ turun ${-diff}` : "tetap"}
                         </span>
                       </div>
                     </div>
-                    <div className="w-full bg-[#EEF2F1] h-2 rounded-full overflow-hidden">
-                      <div
-                        className={`h-full rounded-full ${getRankBarClass(newRank)}`}
-                        style={{ width: `${Math.round(cc * 100)}%` }}
-                      />
+                    <div className="bar">
+                      <span style={{ width: `${Math.round(cc * 100)}%`, background: rankColor(newRank) }} />
                     </div>
                   </div>
                 );
@@ -252,47 +222,46 @@ export default function SensitivitasPage() {
             </div>
           </div>
 
-          <div className="pt-3 border-t border-[#EEF2F1] text-[11px] text-[#55625F]">
-            <p className="font-semibold text-[#14201F]">Urutan awal (bobot AHP agregat):</p>
-            <p className="font-mono text-[#55625F] mt-0.5">{baseOrder}</p>
+          <div className="border-t border-line pt-3 text-[11px]">
+            <p className="font-semibold text-ink">Urutan awal (bobot AHP agregat):</p>
+            <p className="mt-0.5 text-ink-soft">{baseOrder}</p>
           </div>
-        </div>
+        </section>
       </div>
 
-      {/* Bottom Panel: 16 Scenarios Summary Table */}
-      <div className="bg-white p-4 sm:p-6 rounded-2xl border border-[#DDE3E1] shadow-xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-bold text-sm sm:text-base text-[#14201F]">
-            Ringkasan 16 skenario (8 kriteria × ±20%)
-          </h2>
-          <span className="text-xs text-[#55625F]">
-            Peringkat 1 tetap di {result.sensitivity.summary.rank1PreservedCount} dari 16 skenario · urutan penuh tetap di {result.sensitivity.summary.fullOrderPreservedCount} dari 16
+      {/* Ringkasan 16 skenario */}
+      <section className="mt-5 border border-line bg-ground p-4 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+          <h2 className="headline text-ink">Ringkasan 16 skenario (8 kriteria × ±20%)</h2>
+          <span className="text-[11px] text-ink-soft">
+            Peringkat 1 tetap di {result.sensitivity.summary.rank1PreservedCount} dari 16 skenario ·
+            urutan penuh tetap di {result.sensitivity.summary.fullOrderPreservedCount} dari 16
           </span>
         </div>
 
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabel Ringkasan 16 Skenario">
-          <table className="w-full min-w-[500px] text-xs text-left border-collapse">
+        <div className="mt-4 overflow-x-auto border border-line" tabIndex={0} role="region" aria-label="Tabel Ringkasan 16 Skenario">
+          <table className="data-table w-full min-w-[520px] border-collapse text-left">
             <thead>
-              <tr className="bg-[#EEF2F1] text-[#3D4A47] font-semibold border-b border-[#DDE3E1]">
-                <th className="p-3 w-48">Kriteria</th>
-                <th className="p-3">Bobot −20%</th>
-                <th className="p-3">Bobot +20%</th>
+              <tr>
+                <th className="w-48 p-3 font-semibold">Kriteria</th>
+                <th className="p-3 font-semibold">Bobot −20%</th>
+                <th className="p-3 font-semibold">Bobot +20%</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EEF2F1]">
+            <tbody>
               {critCodes.map((code) => {
                 const scMinus = result.sensitivity.scenarios.find((s) => s.kriteria === code && s.deltaPct === -20);
                 const scPlus = result.sensitivity.scenarios.find((s) => s.kriteria === code && s.deltaPct === 20);
 
                 return (
-                  <tr key={code} className="hover:bg-[#F8FAF9]">
-                    <td className="p-3 font-bold text-[#14201F]">
+                  <tr key={code} className="border-t border-line">
+                    <th scope="row" className="p-3 text-left font-semibold text-ink">
                       {criteriaList.find((c) => c.code === code)?.label}
-                    </td>
-                    <td className={`p-3 font-mono ${scMinus && !scMinus.isFullOrderPreserved ? "bg-[#FFF1D6] font-bold text-[#7A4300]" : "text-[#14201F]"}`}>
+                    </th>
+                    <td className={`p-3 ${scMinus && !scMinus.isFullOrderPreserved ? "is-changed" : "text-ink"}`}>
                       {scMinus?.rankingOrder ?? "-"}
                     </td>
-                    <td className={`p-3 font-mono ${scPlus && !scPlus.isFullOrderPreserved ? "bg-[#FFF1D6] font-bold text-[#7A4300]" : "text-[#14201F]"}`}>
+                    <td className={`p-3 ${scPlus && !scPlus.isFullOrderPreserved ? "is-changed" : "text-ink"}`}>
                       {scPlus?.rankingOrder ?? "-"}
                     </td>
                   </tr>
@@ -302,10 +271,12 @@ export default function SensitivitasPage() {
           </table>
         </div>
 
-        <p className="text-[11px] text-[#55625F] italic pt-1">
-          Sel berwarna oranye menandakan urutan penuh berbeda dari urutan awal. Sel putih berarti urutan sama persis.
+        <p className="mt-3 flex items-center gap-2 text-[11px] text-ink-soft">
+          <span className="inline-block h-3 w-1 bg-primary" aria-hidden="true" />
+          Sel bertanda garis biru dan teks tebal menandakan urutan penuh berbeda dari urutan awal.
+          Sel tanpa tanda berarti urutan sama persis.
         </p>
-      </div>
+      </section>
     </div>
   );
 }

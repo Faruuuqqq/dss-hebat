@@ -1,5 +1,5 @@
 /**
- * Audit aksesibilitas otomatis dengan axe-core pada 5 layar SiPrioCCTV.
+ * Audit aksesibilitas otomatis dengan axe-core pada 6 layar SiPrioCCTV.
  *
  * Menjalankan aturan WCAG 2.1 A/AA pada halaman di desktop dan ponsel.
  *
@@ -69,21 +69,20 @@ async function audit(label, route, width) {
   return violations;
 }
 
-// 1) Dashboard Desktop & Mobile
-await audit("Dashboard Desktop", "/", 1440);
-await audit("Dashboard Mobile", "/", 390);
+const screens = [
+  ["Beranda", "/"],
+  ["Dashboard", "/dashboard"],
+  ["Data Kriteria", "/kriteria"],
+  ["Pembobotan AHP", "/ahp"],
+  ["Hasil TOPSIS & Anggaran", "/hasil"],
+  ["Bandingkan Skenario", "/perbandingan"],
+  ["Uji Sensitivitas", "/sensitivitas"],
+];
 
-// 2) Data Kriteria
-await audit("Data Kriteria", "/kriteria", 1440);
-
-// 3) Pembobotan AHP
-await audit("Pembobotan AHP", "/ahp", 1440);
-
-// 4) Hasil & Anggaran
-await audit("Hasil TOPSIS & Anggaran", "/hasil", 1440);
-
-// 5) Uji Sensitivitas
-await audit("Uji Sensitivitas", "/sensitivitas", 1440);
+for (const [label, route] of screens) {
+  await audit(`${label} Desktop`, route, 1440);
+  await audit(`${label} Mobile`, route, 390);
+}
 
 await browser.close();
 

@@ -20,10 +20,16 @@ export interface Alternative {
   karakteristik: string;
 }
 
+export interface RecordedInput {
+  method: "manual" | "csv";
+  recordedAt: string;
+}
+
 export interface AlternativeValue {
   kriteria: Record<string, number>;
   c9: number;
   biaya_rp: number;
+  inputEvidence?: Record<string, RecordedInput>;
 }
 
 export interface Stakeholder {
@@ -82,6 +88,19 @@ export interface TopsisResult {
   sortedIndices: number[]; // indices of alternatives sorted best to worst
 }
 
+export interface TopsisTrace {
+  alternativeIndex: number;
+  source: number[];
+  normalized: number[];
+  weighted: number[];
+  idealPositive: number[];
+  idealNegative: number[];
+  distancePositive: number;
+  distanceNegative: number;
+  closenessCoefficient: number;
+  rank: number;
+}
+
 export interface AllocationItem {
   alternatif_id: string;
   nama_segmen: string;
@@ -138,6 +157,7 @@ export interface FullDSSResult {
     weights: Record<string, number>;
   };
   topsis: TopsisResult;
+  topsisCriterionCodes: string[];
   allocation: PhaseAllocationResult;
   sensitivity: SensitivityAnalysisResult;
 }

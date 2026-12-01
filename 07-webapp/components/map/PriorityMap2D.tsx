@@ -5,49 +5,20 @@ import { useDSS } from "../../lib/store";
 import { projectLatLngTo2D } from "../../lib/map-projection";
 import cctvEksistingData from "../../data/cctv-eksisting.sim.json";
 import jalanData from "../../data/jalan.sim.json";
+import { DATA_COLORS, mapMarkerColor, rankColor } from "../../lib/palette";
+import { MapLegend } from "./MapLegend";
 
-export function PriorityMap2D() {
-  const { dataset, result, activeMapMode, selectedAltId, setSelectedAltId } = useDSS();
+export function PriorityMap2D({ onSelect }: { onSelect: (id: string) => void }) {
+  const { dataset, result, activeMapMode, selectedAltId } = useDSS();
   const [hoveredAltId, setHoveredAltId] = useState<string | null>(null);
 
-  const getRankColor = (rank: number) => {
-    switch (rank) {
-      case 1: return "#A8231A";
-      case 2: return "#B45309";
-      case 3: return "#8A6A00";
-      case 4: return "#2F6F8F";
-      default: return "#55625F";
-    }
-  };
-
-  const getC9Color = (c9: number) => {
-    if (c9 >= 4.5) return "#0E6B66";
-    if (c9 >= 3.5) return "#2F6F8F";
-    if (c9 >= 2.5) return "#8A6A00";
-    return "#A8231A";
-  };
-
-  const getGapColor = (gap: number) => {
-    if (gap > 400) return "#A8231A";
-    if (gap > 250) return "#B45309";
-    if (gap > 150) return "#8A6A00";
-    return "#0E6B66";
-  };
-
   const getNodeColor = (altId: string, rank: number) => {
-    if (activeMapMode === "c9") {
-      const c9 = dataset.values[altId]?.c9 ?? 3;
-      return getC9Color(c9);
-    }
-    if (activeMapMode === "gap") {
-      const gap = dataset.values[altId]?.kriteria["C7"] ?? 200;
-      return getGapColor(gap);
-    }
-    return getRankColor(rank);
+    const value = dataset.values[altId];
+    return mapMarkerColor(activeMapMode, rank, value?.c9 ?? 3, value?.kriteria.C7 ?? 200);
   };
 
   return (
-    <div className="relative w-full rounded-2xl bg-[#EAF0EE] border border-[#DDE3E1] overflow-hidden p-4">
+    <div className="relative w-full overflow-hidden border border-line bg-sunken p-3">
       <svg
         viewBox="0 0 540 380"
         className="w-full h-auto select-none"
@@ -55,7 +26,7 @@ export function PriorityMap2D() {
       >
         <defs>
           <filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="2" stdDeviation="3" floodOpacity="0.25" />
+            <feDropShadow dx="0" dy="2" stdDeviation="2" floodOpacity="0.18" />
           </filter>
         </defs>
 
@@ -72,8 +43,8 @@ export function PriorityMap2D() {
               key={j.id}
               points={points}
               fill="none"
-              stroke="#FFFFFF"
-              strokeWidth="14"
+              stroke={DATA_COLORS.paper}
+              strokeWidth="12"
               strokeLinecap="round"
               strokeLinejoin="round"
               className="opacity-90"
@@ -91,8 +62,7 @@ export function PriorityMap2D() {
                 y={cy - 7}
                 width="14"
                 height="14"
-                fill="#14201F"
-                rx="2"
+                fill={DATA_COLORS.ink}
               />
               <title>{`${c.nama} (${c.jenis})`}</title>
             </g>
@@ -113,7 +83,17 @@ export function PriorityMap2D() {
             <g
               key={alt.id}
               className="cursor-pointer transition-transform"
-              onClick={() => setSelectedAltId(alt.id)}
+              role="button"
+              tabIndex={0}
+              aria-label={`${alt.id} · ${alt.nama_segmen}`}
+              aria-pressed={isSelected}
+              onClick={() => onSelect(alt.id)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  onSelect(alt.id);
+                }
+              }}
               onMouseEnter={() => setHoveredAltId(alt.id)}
               onMouseLeave={() => setHoveredAltId(null)}
             >
@@ -127,7 +107,6 @@ export function PriorityMap2D() {
                   stroke={color}
                   strokeWidth="3"
                   strokeDasharray="4 2"
-                  className="animate-pulse"
                 />
               )}
 
@@ -138,7 +117,7 @@ export function PriorityMap2D() {
                 r={radius}
                 fill={color}
                 filter="url(#shadow)"
-                stroke="#FFFFFF"
+                stroke={DATA_COLORS.paperRaised}
                 strokeWidth="2.5"
               />
 
@@ -147,7 +126,7 @@ export function PriorityMap2D() {
                 x={cx}
                 y={cy + 4}
                 textAnchor="middle"
-                fill="#FFFFFF"
+                fill={DATA_COLORS.paperRaised}
                 fontSize="12"
                 fontWeight="bold"
                 className="pointer-events-none"
@@ -161,7 +140,7 @@ export function PriorityMap2D() {
 
       {/* Floating Active Info Overlay */}
       {hoveredAltId && (
-        <div className="absolute top-6 left-6 bg-white/95 backdrop-blur-sm p-3 rounded-xl border border-[#DDE3E1] shadow-md text-xs pointer-events-none z-10 max-w-[220px]">
+        <div className="pointer-events-none absolute left-4 top-4 z-10 max-w-[220px] border border-line bg-ground/95 p-3 text-[11px] backdrop-blur">
           {(() => {
             const alt = dataset.alternatives.find((a) => a.id === hoveredAltId);
             const idx = dataset.alternatives.findIndex((a) => a.id === hoveredAltId);
@@ -171,10 +150,10 @@ export function PriorityMap2D() {
             const cost = dataset.values[hoveredAltId]?.biaya_rp ?? 0;
             return (
               <div>
-                <p className="font-bold text-[#14201F] text-sm">{hoveredAltId} · {alt?.nama_segmen}</p>
-                <p className="text-[#55625F]">{alt?.desa} · {alt?.tipe_segmen}</p>
-                <div className="mt-2 space-y-1 text-[11px] pt-1 border-t border-[#EEF2F1]">
-                  <p>Peringkat: <span className="font-semibold text-[#A8231A]">#{rank}</span></p>
+                <p className="text-[13px] font-semibold text-ink">{hoveredAltId} · {alt?.nama_segmen}</p>
+                <p className="text-ink-soft">{alt?.desa} · {alt?.tipe_segmen}</p>
+                <div className="mt-2 space-y-1 border-t border-line-soft pt-1">
+                  <p>Peringkat: <span className="font-semibold" style={{ color: rankColor(rank) }}>#{rank}</span></p>
                   <p>Closeness CC: <span className="font-mono font-medium">{cc.toFixed(4)}</span></p>
                   <p>Kelayakan C9: <span className="font-semibold">{c9}/5</span></p>
                   <p>Biaya Titik: <span className="font-medium">Rp {(cost / 1e6).toFixed(1)} Jt</span></p>
@@ -185,32 +164,7 @@ export function PriorityMap2D() {
         </div>
       )}
 
-      {/* Footer Disclaimer & Legend */}
-      <div className="mt-3 flex flex-wrap items-center justify-between text-[11px] text-[#55625F] gap-2 pt-2 border-t border-[#DDE3E1]">
-        <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#A8231A]" /> 1
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#B45309]" /> 2
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#8A6A00]" /> 3
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#2F6F8F]" /> 4
-          </span>
-          <span className="flex items-center gap-1">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#55625F]" /> 5
-          </span>
-          <span className="flex items-center gap-1 ml-2">
-            <span className="w-2.5 h-2.5 bg-[#14201F] rounded-xs" /> CCTV Eksisting
-          </span>
-        </div>
-        <span className="text-[10px] text-[#475467] italic">
-          Peta skematik · koordinat ilustratif [SIMULASI]
-        </span>
-      </div>
+      <div className="mt-3"><MapLegend /></div>
     </div>
   );
 }

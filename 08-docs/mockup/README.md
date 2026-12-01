@@ -5,7 +5,7 @@ Folder ini mendokumentasikan desain antarmuka, *wireframe*, dan tangkapan layar 
 Dokumentasi visual mencakup empat artefak penting:
 1. **Desain Figma Native (High-Fidelity):** [Figma Design Canvas — SiPrioCCTV](https://www.figma.com/design/KAYBMTvny7wen9CZtxOJFO/Untitled?node-id=0-1) (Mockup 5 layar lengkap yang dapat diedit langsung di Figma).
 2. **Mockup Desain Referensi:** [`../../SiPrioCCTV Jatinangor.html`](../../SiPrioCCTV%20Jatinangor.html) (Mockup 5 layar interaktif yang menjadi acuan desain UI).
-3. **Implementasi Aplikasi Modern:** [`../../07-webapp/`](../../07-webapp/) (Next.js 16 + Tailwind CSS 4 + Three.js dengan 5 halaman terdedikasi).
+3. **Implementasi Aplikasi Modern:** [`../../07-webapp/`](../../07-webapp/) (Next.js 16 + Tailwind CSS 4 + Leaflet/OpenStreetMap, desain ArtCraft Light, beranda + 6 layar kerja).
 4. **Prototipe Mandiri (Offline):** [`../../05-aplikasi/index.html`](../../05-aplikasi/index.html) (Aplikasi satu-berkas offline).
 
 ---
@@ -16,12 +16,15 @@ Seluruh tangkapan layar di bawah ini diambil langsung dari aplikasi modern Next.
 
 | Berkas | Viewport | Layar / Fitur yang Ditampilkan |
 |---|---:|---|
-| [`mockup-desktop.png`](mockup-desktop.png) | 1440 × 1080 px | **Layar 1 — Dashboard Desktop:** 4 KPI, visualisasi Peta 3D Three.js dengan pilar urgensi, bar peringkat TOPSIS, dan kartu alokasi fase 1–3. |
-| [`mockup-mobile.png`](mockup-mobile.png) | 390 × 844 px | **Layar 1 — Dashboard Mobile:** Tampilan responsif pada layar smartphone (iPhone layout): header, KPI bertumpuk, dan peta adaptif. |
+| [`mockup-beranda.png`](mockup-beranda.png) | 1440 × 1080 px | **Beranda Desktop:** wordmark ArtCraft, cuplikan Simulasi Naskah UTS, dan tombol Buka Dashboard. |
+| [`mockup-beranda-mobile.png`](mockup-beranda-mobile.png) | 390 × 844 px | **Beranda Mobile:** tata letak satu kolom, menu lipat, tombol Buka Dashboard, dan cuplikan simulasi. |
+| [`mockup-desktop.png`](mockup-desktop.png) | 1440 × 1080 px | **Layar 1 — Dashboard Desktop:** ringkasan Fase 1, peta GIS Leaflet/OSM, peringkat TOPSIS dengan skor disorot, dan alasan titik terpilih. |
+| [`mockup-mobile.png`](mockup-mobile.png) | 390 × 844 px | **Layar 1 — Dashboard Mobile:** ringkasan Fase 1, tab Peta dan Peringkat, serta kanvas GIS. Tombol tambah titik membuka dialog dua langkah. |
 | [`mockup-kriteria.png`](mockup-kriteria.png) | 1440 × 1080 px | **Layar 2 — Data Kriteria Segmen:** Matriks keputusan terkelompok 3 klaster (Risiko, Paparan, Spasial), formulir edit alternatif, dan sumber data. |
 | [`mockup-ahp.png`](mockup-ahp.png) | 1440 × 1080 px | **Layar 3 — Pembobotan AHP:** Matriks perbandingan berpasangan klaster, badge konsistensi Saaty, kuesioner slider responden, dan kartu bobot global. |
 | [`mockup-hasil.png`](mockup-hasil.png) | 1440 × 1080 px | **Layar 4 — Hasil TOPSIS & Anggaran:** Tabel lengkap TOPSIS ($D^+$, $D^-$, $CC$), progress bar alokasi fase, pengaturan plafon dinamis & tombol ekspor CSV. |
-| [`mockup-sensitivitas.png`](mockup-sensitivitas.png) | 1440 × 1080 px | **Layar 5 — Uji Sensitivitas Bobot:** Chip kriteria interaktif, simulasi $\pm 20\%$, indikator pergeseran peringkat, dan tabel ringkasan 16 skenario. |
+| [`mockup-perbandingan.png`](mockup-perbandingan.png) | 1440 × 1080 px | **Layar 5 — Bandingkan Skenario:** ringkasan acuan vs simulasi, perubahan peringkat/fase, dan plafon uji lokal. |
+| [`mockup-sensitivitas.png`](mockup-sensitivitas.png) | 1440 × 1080 px | **Layar 6 — Uji Sensitivitas Bobot:** Chip kriteria interaktif, simulasi $\pm 20\%$, indikator pergeseran peringkat, dan tabel ringkasan 16 skenario. |
 
 ---
 
@@ -39,14 +42,18 @@ Seluruh 5 layar telah dibangun langsung ke dalam file Figma dengan hierarki komp
 
 ---
 
-## 2. Struktur 5 Layar Aplikasi Modern (`07-webapp/`)
+## 2. Struktur Beranda + 6 Layar Kerja (`07-webapp/`)
 
-Aplikasi modern mengorganisasikan tata letak menjadi 5 rute independen dengan navigasi sidebar terpadu:
+Aplikasi modern mengorganisasikan tata letak menjadi beranda publik dan 6 rute kerja independen dengan navigasi atas. Navbar memiliki empat tujuan. Hasil, Bandingkan, dan Sensitivitas berbagi navigasi lokal. Toolbar dataset tampil pada rute kerja.
 
-1. **Dashboard (`/`):**
-   - 4 Kartu KPI: Jumlah segmen dievaluasi, Segmen urgensi tertinggi ($A_3$), Rasio konsistensi Saaty ($CR$), dan Anggaran terpakai Fase 1.
-   - Kanvas Peta 3D Interaktif (Three.js): Pilar tinggi proporsional terhadap skor $CC$, kubus kamera eksisting, dan kontrol layer (Urgensi, Kesiapan $C_9$, Gap $C_7$).
-   - Bar Peringkat TOPSIS & Kartu Alokasi Fase Anggaran 1–3.
+0. **Beranda (`/`):**
+   - Wordmark, orbit statis, cuplikan Simulasi Naskah UTS, dan tombol **Buka Dashboard**.
+   - Bagian masalah, cara kerja, serta sumber dan batas data.
+1. **Dashboard (`/dashboard`):**
+   - Ringkasan segmen Fase 1, plafon aktif, dan status simulasi sebelum peta.
+   - Peta GIS Interaktif Leaflet/OpenStreetMap dengan mode Urgensi, Kesiapan $C_9$, Gap $C_7$, serta fallback SVG 2D.
+   - Peringkat dan alasan dipilih bersama lewat peta atau daftar. Di ponsel, pengguna bisa berpindah antara tab **Peta** dan **Peringkat**.
+   - Tombol **Tambah titik** membuka dialog lokasi lalu penilaian. Pengguna dapat memilih kandidat survei A6–A10 atau mengisi lokasi sendiri.
 2. **Data Kriteria (`/kriteria`):**
    - Matriks keputusan terkelompok berdasarkan 3 klaster (Risiko, Paparan, Spasial) serta Biaya dan $C_9$.
    - Formulir aman edit alternatif (`NumberCell.tsx`) dengan proteksi anti-blur bug.
@@ -60,7 +67,11 @@ Aplikasi modern mengorganisasikan tata letak menjadi 5 rute independen dengan na
    - Progress bar alokasi bertahap dan daftar segmen terpilih per fase.
    - Formulir dinamis pengaturan plafon biaya per fase dan ambang $C_9$ minimum Fase 1.
    - Tombol ekspor laporan lengkap ke CSV.
-5. **Uji Sensitivitas (`/sensitivitas`):**
+5. **Bandingkan Skenario (`/perbandingan`):**
+   - Perbandingan preset acuan dengan nilai aktif atau Skenario Saya.
+   - Plafon uji lokal yang tidak mengubah plafon aktif.
+   - Tabel perubahan peringkat, fase, dan biaya per segmen.
+6. **Uji Sensitivitas (`/sensitivitas`):**
    - Pilihan kriteria interaktif dan variasi bobot ($-20\%$, $0\%$, $+20\%$).
    - Visualisasi pergeseran peringkat (*rank shift indicator*) dan deteksi pembalikan peringkat (*rank reversal*).
    - Tabel matriks ringkasan 16 skenario *one-at-a-time* (OAT).
@@ -71,13 +82,13 @@ Aplikasi modern mengorganisasikan tata letak menjadi 5 rute independen dengan na
 
 Tangkapan layar dapat diperbarui kapan saja menggunakan Chromium/Chrome secara headless:
 
-### Dari Aplikasi Modern `07-webapp/` (Otomatis Seluruh 5 Layar):
+### Dari Aplikasi Modern `07-webapp/` (Otomatis 6 Layar Desktop + Mobile):
 ```bash
 # Jalankan server Next.js di latar belakang
 cd 07-webapp && npm start -p 3111 &
 sleep 2
 
-# Jalankan skrip penangkap seluruh 6 screenshot otomatis (Playwright + Chromium):
+# Jalankan skrip penangkap seluruh 9 screenshot otomatis (Playwright + Chromium):
 node scripts/capture-mockups.mjs
 ```
 

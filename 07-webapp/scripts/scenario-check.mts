@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { solveDataset } from "../lib/engine/index.ts";
+import { parseCriteriaCsv } from "../lib/criteria-csv.ts";
 import {
   cloneFromPreset,
   emptyDraft,
@@ -26,6 +27,9 @@ function chk(label: string, ok: boolean, detail = "") {
 
 const ilustratif = JSON.parse(
   fs.readFileSync(path.join(import.meta.dirname, "../data/ilustratif.json"), "utf8")
+);
+const naskahUts = JSON.parse(
+  fs.readFileSync(path.join(import.meta.dirname, "../data/naskah-uts.json"), "utf8")
 );
 
 const validDraft = {
@@ -69,6 +73,15 @@ const c9high = validateDraft({ ...validDraft, c9: "6" }, []);
 const c9frac = validateDraft({ ...validDraft, c9: "2,5" }, []);
 chk("C9 6 ditolak", !c9high.ok);
 chk("C9 2,5 ditolak", !c9frac.ok);
+for (const [code, text] of [["C3", "50"], ["C3", "2,5"], ["C6", "1,5"], ["C8", "1,5"]]) {
+  const result = validateDraft({ ...validDraft, kriteria: { ...validDraft.kriteria, [code]: text } }, []);
+  chk(`${code} di luar skala ditolak pada draf`, !result.ok && result.errors.some((error) => error.includes(code)));
+}
+const badCsv = parseCriteriaCsv(
+  "ID,C1,C2,C3,C4,C5,C6,C7,C8,C9,Biaya_Rp\nA1,4,120,50,410,45,3,260,7,4,6500000",
+  new Set(["A1"])
+);
+chk("C3 di luar skala ditolak pada CSV", "error" in badCsv && badCsv.error.includes("C3"));
 
 // 5. Koordinat di luar area studi: sah tetapi diberi peringatan
 const outside = validateDraft({ ...validDraft, lat: "-6.9", lng: "107.6" }, []);
@@ -86,16 +99,34 @@ const restored = parseScenario(raw);
 chk(
   "skenario dapat disimpan & dipulihkan",
   !!restored &&
-    restored.preset === clone.preset &&
-    restored.alternatives.length === clone.alternatives.length &&
-    restored.plafonPerFase === 15_000_000
+    "scenario" in restored &&
+    restored.scenario.preset === clone.preset &&
+    restored.scenario.alternatives.length === clone.alternatives.length &&
+    restored.scenario.plafonPerFase === 15_000_000
 );
-chk("versi skenario lain ditolak", parseScenario(JSON.stringify({ ...clone, version: 99 })) === null);
-chk("JSON rusak ditolak", parseScenario("{bukan json") === null);
+chk("versi skenario lain ditolak", "error" in parseScenario(JSON.stringify({ ...clone, version: 99 })));
+chk("JSON rusak ditolak", "error" in parseScenario("{bukan json"));
+const oldUts = cloneFromPreset(naskahUts, naskahUts.values, [ilustratif.pairwise[0]], 15_000_000, 3);
+const restoredUts = parseScenario(JSON.stringify(oldUts));
+chk("cadangan Naskah UTS dengan catatan kuesioner lama tetap bisa dipulihkan", "scenario" in restoredUts && restoredUts.scenario.pairwise.length === 1);
 chk(
   "skenario tanpa nilai alternatif ditolak",
-  parseScenario(JSON.stringify({ ...clone, values: {} })) === null
+  "error" in parseScenario(JSON.stringify({ ...clone, values: {} }))
 );
+for (const [label, invalid] of [
+  ["preset tidak dikenal", { ...clone, preset: "lain" }],
+  ["ID ganda", { ...clone, alternatives: [clone.alternatives[0], ...clone.alternatives] }],
+  ["koordinat tidak sah", { ...clone, alternatives: [{ ...clone.alternatives[0], lat: -91 }] }],
+  ["matriks kriteria hilang", { ...clone, values: { ...clone.values, A1: { c9: 4, biaya_rp: 6_500_000 } } }],
+  ["skor C3 di luar skala", { ...clone, values: { ...clone.values, A1: { ...clone.values.A1, kriteria: { ...clone.values.A1.kriteria, C3: 50 } } } }],
+  ["biaya negatif", { ...clone, values: { ...clone.values, A1: { ...clone.values.A1, biaya_rp: -1 } } }],
+  ["penilaian AHP rusak", { ...clone, pairwise: [null] }],
+  ["penilaian AHP hilang pada preset hierarki", { ...clone, pairwise: [] }],
+  ["plafon negatif", { ...clone, plafonPerFase: -1 }],
+  ["ambang C9 desimal", { ...clone, c9MinFase1: 2.5 }],
+]) {
+  chk(`JSON dengan ${label} ditolak`, "error" in parseScenario(JSON.stringify(invalid)));
+}
 
 // 8. Mesin tetap berjalan dengan alternatif tambahan
 if (good.ok) {

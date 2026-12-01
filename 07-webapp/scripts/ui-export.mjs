@@ -47,7 +47,10 @@ await page.goto(`${BASE}/hasil`, { waitUntil: "networkidle" });
 /** Ganti preset (opsional) lalu unduh CSV dan kembalikan isinya. */
 async function unduh(datasetId) {
   if (datasetId) {
+    await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
     await page.selectOption("#dataset-preset-select", datasetId);
+    await page.getByRole("navigation", { name: "Navigasi utama" }).getByRole("link", { name: "Hasil", exact: true }).click();
+    await page.waitForURL("**/hasil");
     await page.waitForTimeout(400);
   }
   const [download] = await Promise.all([

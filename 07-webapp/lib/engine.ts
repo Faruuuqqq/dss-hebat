@@ -270,6 +270,29 @@ export function topsis(X: number[][], w: number[]): TopsisResult {
   return { V, Ap, Am, Dp, Dm, CC };
 }
 
+export function buildTopsisTrace(X: number[][], w: number[], alternativeIndex: number) {
+  const result = topsis(X, w);
+  const source = X[alternativeIndex] ?? [];
+  const normalized = source.map((value, j) => {
+    const norm = Math.sqrt(X.reduce((sum, row) => sum + row[j] * row[j], 0));
+    return norm > 0 ? value / norm : 0;
+  });
+  const weighted = normalized.map((value, j) => value * (w[j] ?? 0));
+  const rankOrder = result.CC.map((_, i) => i).sort((a, b) => result.CC[b] - result.CC[a]);
+  return {
+    alternativeIndex,
+    source: [...source],
+    normalized,
+    weighted,
+    idealPositive: [...result.Ap],
+    idealNegative: [...result.Am],
+    distancePositive: result.Dp[alternativeIndex] ?? 0,
+    distanceNegative: result.Dm[alternativeIndex] ?? 0,
+    closenessCoefficient: result.CC[alternativeIndex] ?? 0,
+    rank: rankOrder.indexOf(alternativeIndex) + 1,
+  };
+}
+
 /** Kelayakan teknis: C9 memenuhi ambang operasional. */
 export function feasibleFlags(C9: number[], min: number = C9_MIN): boolean[] {
   return C9.map((v) => Number(v) >= min);

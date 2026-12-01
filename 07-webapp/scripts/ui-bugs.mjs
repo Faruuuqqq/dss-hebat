@@ -44,7 +44,7 @@ if (!exe) {
 const browser = await chromium.launch({ executablePath: exe, args: ["--no-sandbox", "--disable-gpu"] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
 
-const sel = (label) => `input[aria-label="${label}"]`;
+const sel = (label) => `input[aria-label^="${label}"]`;
 
 /** Pilih alternatif dengan mengklik barisnya di tabel matriks. */
 async function selectAlt(code) {
@@ -126,13 +126,23 @@ for (let i = 0; i < 20; i++) await slider.press("ArrowRight");
 await page.waitForTimeout(150);
 chk("B7 slider AHP ujung kanan = skala 9", /skala 9/.test(await page.innerText("main")), true);
 
-// B10 — reset mengembalikan nilai bawaan dataset
-await page.goto(`${BASE}/kriteria`, { waitUntil: "networkidle" });
-await page.locator('button:visible:has-text("Reset ke Data Bawaan")').first().click();
-await page.waitForTimeout(350);
+// B10 — mengganti preset memuat ulang nilai bawaan dataset
+const mainNav = page.getByRole("navigation", { name: "Navigasi utama" });
+await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
+await page.selectOption("#dataset-preset-select", "naskah_uts");
+await mainNav.getByRole("link", { name: "Data Kriteria" }).click();
+await page.waitForURL("**/kriteria");
 await selectAlt("A1");
-chk("B10 reset: C1 A1 kembali bawaan", await page.locator(sel("C1 Riwayat kerawanan")).inputValue(), defaultC1);
-chk("B10 reset: C9 A1 kembali bawaan", await page.locator(sel("C9 Kelayakan (kendala)")).inputValue(), defaultC9);
+chk("B10 naskah_uts: C1 A1 bawaan", await page.locator(sel("C1 Riwayat kerawanan")).inputValue(), "4.2");
+
+await mainNav.getByRole("link", { name: "Dashboard" }).click();
+await page.waitForURL("**/dashboard");
+await page.selectOption("#dataset-preset-select", "ilustratif");
+await mainNav.getByRole("link", { name: "Data Kriteria" }).click();
+await page.waitForURL("**/kriteria");
+await selectAlt("A1");
+chk("B10 ganti preset: C1 A1 kembali bawaan", await page.locator(sel("C1 Riwayat kerawanan")).inputValue(), defaultC1);
+chk("B10 ganti preset: C9 A1 kembali bawaan", await page.locator(sel("C9 Kelayakan (kendala)")).inputValue(), defaultC9);
 
 await browser.close();
 

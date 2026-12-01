@@ -35,39 +35,59 @@ const browser = await chromium.launch({
   args: ["--no-sandbox", "--disable-gpu", "--hide-scrollbars"],
 });
 
+async function openDashboard(page) {
+  await page.goto(`${BASE}/dashboard`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => {
+    const tiles = [...document.querySelectorAll(".leaflet-tile")];
+    return tiles.some((tile) => tile.classList.contains("leaflet-tile-loaded")) &&
+      tiles.every((tile) => tile.complete);
+  });
+}
+
 try {
-  // Desktop captures (1440x960)
+  // Desktop captures (1440x1080)
   const contextDesktop = await browser.newContext({
     viewport: { width: 1440, height: 1080 },
     deviceScaleFactor: 2,
   });
   const page = await contextDesktop.newPage();
 
-  // 1. Dashboard Desktop
+  // 1. Beranda Desktop
   await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(1000); // allow Three.js canvas to render frame
+  await page.waitForTimeout(600);
+  await page.screenshot({ path: path.join(OUT_DIR, "mockup-beranda.png") });
+  console.log("Captured: mockup-beranda.png");
+
+  // 2. Dashboard Desktop
+  await openDashboard(page);
   await page.screenshot({ path: path.join(OUT_DIR, "mockup-desktop.png") });
   console.log("Captured: mockup-desktop.png");
 
-  // 2. Data Kriteria Desktop
+  // 3. Data Kriteria Desktop
   await page.goto(`${BASE}/kriteria`, { waitUntil: "networkidle" });
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(OUT_DIR, "mockup-kriteria.png") });
   console.log("Captured: mockup-kriteria.png");
 
-  // 3. Pembobotan AHP Desktop
+  // 4. Pembobotan AHP Desktop
   await page.goto(`${BASE}/ahp`, { waitUntil: "networkidle" });
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(OUT_DIR, "mockup-ahp.png") });
   console.log("Captured: mockup-ahp.png");
 
-  // 4. Hasil TOPSIS & Anggaran Desktop
+  // 5. Hasil TOPSIS & Anggaran Desktop
   await page.goto(`${BASE}/hasil`, { waitUntil: "networkidle" });
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(OUT_DIR, "mockup-hasil.png") });
   console.log("Captured: mockup-hasil.png");
 
-  // 5. Uji Sensitivitas Desktop
+  // 6. Bandingkan Skenario Desktop
+  await page.goto(`${BASE}/perbandingan`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: path.join(OUT_DIR, "mockup-perbandingan.png") });
+  console.log("Captured: mockup-perbandingan.png");
+
+  // 7. Uji Sensitivitas Desktop
   await page.goto(`${BASE}/sensitivitas`, { waitUntil: "networkidle" });
   await page.waitForTimeout(500);
   await page.screenshot({ path: path.join(OUT_DIR, "mockup-sensitivitas.png") });
@@ -80,10 +100,15 @@ try {
     viewport: { width: 390, height: 844 },
     deviceScaleFactor: 2,
     isMobile: true,
+    hasTouch: true,
   });
   const pageMobile = await contextMobile.newPage();
   await pageMobile.goto(`${BASE}/`, { waitUntil: "networkidle" });
-  await pageMobile.waitForTimeout(1000);
+  await pageMobile.waitForTimeout(600);
+  await pageMobile.screenshot({ path: path.join(OUT_DIR, "mockup-beranda-mobile.png") });
+  console.log("Captured: mockup-beranda-mobile.png");
+
+  await openDashboard(pageMobile);
   await pageMobile.screenshot({ path: path.join(OUT_DIR, "mockup-mobile.png") });
   console.log("Captured: mockup-mobile.png");
 

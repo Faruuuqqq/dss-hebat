@@ -1,0 +1,78 @@
+# Rencana redesign SiPrioCCTV: ArtCraft Light
+
+**Status:** diimplementasikan 26 November 2026. Bukti verifikasi tercatat di `PROGRESS.md` Sesi 48.
+
+**Acuan:** [`artcraft-design/DESIGN.md`](../artcraft-design/DESIGN.md), khususnya §3.1 dan §4–11. Screenshot light di `artcraft-design/research/shots/` dipakai untuk menilai komposisi dan detail garis. Screenshot yang masih menangkap intro bukan target visual. Screenshot SiPrioCCTV sebelumnya adalah baseline fungsi, bukan lagi target desain.
+
+## 1. Target dan batas pekerjaan
+
+Ganti desain Apple pada enam layar `07-webapp/` dengan tampilan **lembar kerja teknis**: kertas hangat, garis 1 px, sudut siku, tipografi Archivo yang lebar, label Geist Mono, penomoran bab, dan rel progres. Tetap terasa seperti alat keputusan CCTV, bukan landing page produk lain. Peta, hasil, dan alur entri harus tetap mudah dijangkau.
+
+- **Light saja:** pakai `color-scheme: light`, termasuk kontrol native dan metadata warna browser. Tidak ada toggle, cabang CSS dark, pengaturan tema tersimpan, atau perubahan tema akibat preferensi OS. Hitam hanya untuk teks dan blok invert kecil seperti CTA atau tautan aktif, bukan header/panel penuh.
+- **Ambil sistem visual, bukan isi ArtCraft:** gunakan identitas SiPrioCCTV sendiri. Jangan menyalin logo, 17 ikon/palet produk, katalog, Studio, Pricing, Discord, atau aset HTML/CSS pihak ketiga. Terjemahkan orbit 3D menjadi gambar teknik SVG statis. Jangan tambahkan Three.js, Lenis, atau paket ikon baru untuk pekerjaan ini.
+- **Fungsi di luar scope perubahan:** dataset, `lib/engine/`, rumus, store, validasi, format CSV/JSON, perilaku preset dan skenario, C9/RAB, sumber peta, versi offline, paper. Peran Admin/Pakar tetap seperti sekarang. Data ilustratif tetap berlabel `[SIMULASI]` atau estimasi. Jangan menggambarkan proyeksi keputusan sebagai pengukuran lapangan.
+- **Jaga pekerjaan yang belum di-commit.** Inventarisasi diff yang ada sebelum mulai. Tidak ada reset, revert, atau perubahan yang menyapu ulang seluruh repo. Perubahan ini menggantikan lapisan visual Apple, bukan membatalkan fitur yang ditambahkan bersamanya.
+
+## 2. Spesifikasi visual bersama
+
+| Bagian | Target ArtCraft Light untuk SiPrioCCTV |
+| --- | --- |
+| Permukaan | `--bg #F2F1EE`, `--bg-raised #FAF9F7`, `--bg-sunken #E9E8E4`. Gunakan perubahan rona ini untuk membedakan area, bukan bayangan. Hapus tile KPI gelap dan panel putih rounded gaya Apple. |
+| Tinta dan pemisah | `--ink #101014`, `--ink-strong #000000`, `--muted` untuk teks pendukung, `--faint` hanya untuk dekorasi non-esensial. Gunakan `--line` untuk hairline dan `--line-strong` untuk batas kontrol. Pisahkan garis utama dan batas kontrol yang memang harus terlihat. |
+| Warna semantik | Biru `--accent #2D81FF` untuk seleksi, progres, dan penanda. `--accent-ink #1659C4` untuk tautan/teks/fokus, bukan biru terang untuk teks kecil. `--danger #B3261E` untuk galat. Peringkat, fase, kesiapan C9, dan status sensitivitas boleh punya warna semantik terbatas sebagai penanda kecil, dengan angka/label yang tidak mengandalkan warna. Jangan mewarnai penuh setiap kartu fase. |
+| Tipografi | Archivo variable (`wght 620`, `wdth 118%`) untuk judul, wordmark `750/125%`. H1 hero 30/36 px, judul bab editorial 36/48/60 px, judul panel 24–30 px. Inter 16 px untuk isi, 18 px untuk lede, 14 px untuk isi padat, dengan angka sejajar/tabular. Geist Mono 10–11 px untuk kode, nomor bab, chip, dan tombol. Instrument Serif italic bukan kebutuhan layar kerja dan tidak dimuat. Verifikasi bahwa berkas Archivo menyediakan sumbu `wdth`, bukan hanya `wght`. |
+| Frame | Lebar maks. 1280 px, hairline kiri/kanan, padding 24 px di ponsel dan 40 px mulai 768 px. Atur grid menggunakan skala spasi §5.2. Garis horizontal 1 px full-bleed dan crosshair 11×11 pada batas bab. Section bertemu garis, bukan tumpukan kartu berjauhan. Ruang editorial dipakai pada intro, bukan diulang pada tabel/form. |
+| Komponen | Tombol primer hitam 48 px dan tombol sekunder outline, keduanya siku dengan label mono. Chip informasi kecil dan persegi. Untuk tab, filter, selector, dan navigasi, area sentuh minimal 44×44 px. Panel dan tabel berbagi grid hairline 1 px, tanpa shadow. Blur fungsional hanya pada nav, eyebrow, dan rel bila dibutuhkan. Jangan menyalin aturan selection jika kontras teksnya gagal. |
+| Responsif | Di bawah 640 px satu kolom dan tombol bisa membungkus. Mulai 768 px padding 40 px dan sel KPI bisa berjajar jika muat. Mulai 1024 px nav penuh dan panel dapat berjajar, dengan rel di area yang dicadangkan. Pada lebar 1440 px frame 1280 px dan rel dapat menempati margin, bukan menimpa konten. Tetap aman di lebar sempit dan saat zoom. |
+
+**Implementasi fondasi kelak:** ubah `07-webapp/app/globals.css` dan `app/layout.tsx`. Definisikan token ArtCraft sebagai sumber warna tunggal dan petakan utility Tailwind ke sana. Gunakan alias lama hanya selama migrasi, lalu bersihkan alias/kelas Apple yang sudah tidak dipakai. Pakai `next/font` dengan WOFF2 self-hosted dan fallback yang sesuai (`system-ui`/`monospace`), tanpa request font pihak ketiga saat browser membuka aplikasi. Pertahankan urutan layer CSS agar utility responsif, override Leaflet, dan aturan print tetap berlaku.
+
+## 3. Shell dan signature
+
+1. **Navigasi (`components/SiteHeader.tsx`).** Ganti nav hitam 44 px dengan bar kertas setinggi 49 px termasuk garis bawah. Logo SiPrioCCTV di sel kiri, enam tautan mono, item aktif berupa blok invert dengan `aria-current="page"`. Gunakan ulang alur preset (`#dataset-preset-select`), peran, reset, dan konfirmasi kembali ke preset. Jadikan konteks rute/toolbar dataset bar teknis bergaris, bukan salinan sub-nav Apple. Di bawah 1024 px, simpan preset atau aksi kembali ke preset di area yang mudah ditemukan. Pindahkan peran/reset ke menu kertas yang bisa dibuka dengan keyboard, ditutup dengan Escape, dan mengembalikan fokus ke pemicunya.
+2. **Eyebrow dan grid bab.** Pakai pola `01 / PETA & PERINGKAT` dengan metadata ringkas. Pada Dashboard, eyebrow menjadi sticky di bawah chrome jika tidak menutupi kontrol. Hitung offset dari tinggi header aktual (termasuk bila toolbar membungkus), gunakan `scroll-margin` untuk anchor. Dashboard memakai heading editorial; halaman kerja memakai header ringkas. Jangan jadikan setiap kartu sebagai sticky section.
+3. **Hero Dashboard.** Wordmark `SIPRIOCCTV` besar dengan komposisi cincin elips, crosshair, dan simbol kamera/pin dari SVG baru, dekoratif (`aria-hidden` dan tanpa cakupan pointer). Gunakan 48–95 px sebagai rentang visual, menyusut jika perlu agar nama muat. Judul utama dan CTA adalah HTML nyata. Pertahankan `+ Tambah titik` dan `Lihat hasil`, serta metadata dataset aktif. Hero cukup ringkas agar awal peta/ranking terlihat pada baseline desktop 1440×1000. Di ponsel sederhanakan jumlah cincin dan beri ruang agar dua aksi tidak bertumpuk dengan simbol.
+4. **Rel progres dan chapter label.** Dashboard saja, mulai 1024 px. Rel 60 px dengan tick tiap 5% dan penanda biru. Gunakan pemantau scroll ringan dan anchor ke section, bukan scroll hijacking. Label aktif memakai padanan ArtCraft berskala hingga 34 px apabila ruang memungkinkan. Cadangkan ruang kiri rel atau tempatkan label di area header agar tidak menimpa GIS/tabel. Jadikan penggaris tampilan noninteraktif (tidak mengaku sebagai `scrollbar`), dan shortcut bab tautan biasa yang dapat difokuskan. Di layar kecil, sembunyikan rel dan tetap sediakan judul/anchor bab dalam alur dokumen. Sembunyikan rel, header sticky, dan dekorasi pada cetak.
+5. **Footer (`app/layout.tsx`).** Tiga sel bergaris untuk identitas & deskripsi, tautan rute DSS, serta kredit/metodologi. Susun vertikal di mobile. Jangan menghilangkan label simulasi, kredit proyek, atau atribusi OpenStreetMap.
+
+## 4. Pemetaan per layar
+
+| Rute | Susunan baru | Yang wajib tetap berfungsi |
+| --- | --- | --- |
+| `/` | Hero SVG → strip status preset/skenario dan form → `01 / Peta & peringkat` dalam grid → `02 / Alasan prioritas` dengan tiga sel KPI sunken → `03 / Rencana pemasangan` dengan alokasi bergaris. Peta tampil sebelum peringkat saat satu kolom. | Pemilihan titik dan penjelasan segmen tersinkron, GIS/2D, lapisan Urgensi/C9/C7, zoom/pan, toggle buffer, lokasi dari klik peta, legenda, atribusi OSM, ekspor/impor JSON, penyimpanan dan penghapusan skenario. |
+| `/kriteria` | Header ringkas dengan CTA impor. Matriks memakai garis pemisah 1 px, baris aktif memiliki aksen biru dan penanda selain warna. Form edit dan sumber bukti sejajar di desktop; di mobile form muncul sesudah matriks, bukti tidak hilang. | Tabel ada dalam region gulir horizontal berlabel, bukan membuat halaman melebar. Pilih baris, edit angka tanpa kehilangan fokus, simpan skenario, pratinjau/validasi impor CSV, sumber, status simulasi, tanggal, dan checklist tetap tersedia. |
+| `/ahp` | Matriks dan panel responden dalam grid teknis. Tab G1/G2/G3/Agregat memenuhi satu baris jika muat, boleh membungkus tanpa teks terpotong. Slider tetap terbaca, CR/λmax/RI tampil dalam strip yang jelas, bobot global dalam sel bergaris. | Perhitungan dan wizard Saaty tetap sama, termasuk input keyboard. Jangan menyiratkan bahwa matriks klaster adalah matriks resmi 8×8. Ada indikasi tampilan klaster saat preset datar sudah ada di baseline (catat sebagai isu terpisah bila terkonfirmasi, bukan diubah diam-diam dalam redesign). |
+| `/hasil` | Judul dan toolbar CSV/cetak, alokasi menjadi grid fase, panel atur anggaran tetap terlihat. Tabel TOPSIS desktop memakai angka tabular; di mobile pertahankan list dengan `details` untuk rincian per segmen. | Edit plafon dan ambang C9, penjelasan D⁺/D⁻/CC, fase dan biaya, segmen tak dialokasikan, ekspor CSV kedua preset, `DecisionReport` tampil sendiri saat cetak. |
+| `/perbandingan` | Panel plafon simulasi diikuti dua sel ringkasan `Acuan` dan `Simulasi`. Tabel selisih menandai perubahan fase/ranking dengan label berbasis teks. Mobile membiarkan nama panjang membungkus tanpa memotong nilai. | Plafon lokal tidak mengubah plafon aktif. Status lokasi berbeda, segmen tambahan/hilang, dan pesan tentang normalisasi himpunan berbeda tetap terlihat. |
+| `/sensitivitas` | Kontrol kriteria dan −20% / 0% / +20% berbentuk sel persegi; bobot dan peringkat jadi dua panel. Matriks skenario menyatakan perubahan dengan label atau simbol beserta legendanya, bukan background saja. | Renormalisasi saat input berubah, indikator naik/turun/tetap, peringkat awal, dan ringkasan skenario tetap menghitung dari preset aktif. |
+
+**Komponen yang disentuh setelah primitif stabil:** `AllocationSummary`, `CriteriaCsvImport`, `NumberCell` (kelas saja), `SegmentDecision`, `SegmentEvidence`, `SegmentForm`, `DecisionReport`, dan `components/map/*`. Audit utility inline seperti `rounded-*`, warna hex, bayangan, ukuran font, dan kelas `bg-black` di drawer. Jaga fungsi, nama aksesibel, ID, `aria-live`, serta fokus yang dipakai alur uji. Marker peta boleh tetap bulat karena bentuknya mengandung makna kartografis, bukan radius kartu UI.
+
+## 5. Urutan pekerjaan dan gerbang lulus
+
+| Tahap | Pekerjaan | Gerbang sebelum maju |
+| --- | --- | --- |
+| 0. Bekukan baseline | Periksa `git status`/diff. Catat tampilan enam rute, dua preset, kondisi form terbuka, menu mobile, peta GIS/2D, dan print preview. Jika membuat screenshot, gunakan folder sementara atau `.shots/` yang diabaikan Git, bukan menimpa mockup akademik. | Ada referensi sebelum/sesudah dan status fungsi yang sudah diketahui. Pisahkan bug lama dari regresi perubahan. |
+| 1. Fondasi dan shell | Tambah token, font, frame, toolbar, nav, footer, fokus, tabel/field/tab, lalu pasangkan ke satu panel Dashboard. Tambahkan pemeriksaan pemilihan preset/role dengan keyboard. | Tema tetap light pada emulasi OS light dan dark. Nav dan toolbar tidak menutupi target anchor atau fokus. Tidak ada overflow halaman di mobile. |
+| 2. Selesaikan Dashboard | Bangun hero, eyebrow, dashboard grid, rail, status skenario, dan styling peta. Tambahkan uji rel, fallback reduced motion, dan interaksi peta dalam tinggi viewport yang disepakati. | ArtCraft terbaca dari komposisi, bukan hanya dari warna. CTA, peta, peringkat, dan fokus masih bisa dipakai. Overlay tidak menangkap klik peta atau menimpa legendanya. |
+| 3. Migrasi layar kerja | Kerjakan Kriteria/AHP, lalu Hasil/Perbandingan/Sensitivitas. Pakai ulang primitif. Rapikan CSS Apple yang tidak lagi dirujuk. | Seluruh rute, kontrol, label semantik, dan laporan cetak tampil konsisten pada dua preset. Perubahan terbatas pada presentasi dan semantik UI. |
+| 4. Verifikasi dan dokumentasi | Jalankan suite lengkap, audit desktop/mobile setiap rute, periksa screenshot, mockup, dan catatan verifikasi. Dokumentasikan keputusan desain di README webapp setelah implementasi. | Semua kriteria penerimaan di bawah lulus atau penyimpangan dicatat dengan jelas. Jangan menyamakan `SKIP` dengan lulus. |
+
+## 6. Kriteria penerimaan
+
+### Visual dan aksesibilitas
+
+- [ ] Ambil screenshot viewport atas, section tengah dengan sticky aktif, dan full page enam rute pada 1440 dan 390 px. Cek perubahan layout pada 1024 dan 768 px, serta overflow pada 320 px. Bandingkan dengan ArtCraft untuk frame/hairline/eyebrow/tipografi, bukan kemiripan logo atau konten.
+- [ ] Tema light sama di preset ilustratif, naskah UTS, dan Skenario Saya, termasuk menu terbuka, field invalid, state kosong, dan perangkat dengan tema OS dark. Tidak ada flash tema sebaliknya.
+- [ ] Ukur computed style untuk latar, font, ukuran frame, radius, dan fokus. Pastikan label penting kontras minimal 4,5:1 untuk teks normal dan indikator visual tidak bergantung pada warna. Semua kontrol baru memiliki nama aksesibel. Dekorasi SVG tidak masuk pohon aksesibilitas.
+- [ ] Tab/Shift+Tab, Enter/Space, Escape, dan keyboard slider/matriks tetap berfungsi. Uji `prefers-reduced-motion`: konten terlihat sejak awal dan rel tetap benar tanpa animasi. Di ponsel hanya region tabel yang boleh gulir horizontal.
+- [ ] Audit axe pada keenam rute desktop dan mobile, tambah kasus menu terbuka dan form. Skrip yang ada belum mengaudit semua rute di mobile. Target tanpa pelanggaran A/AA yang baru dan tanpa pelanggaran serius/kritis.
+
+### Regresi, paritas, dan performa
+
+- [ ] Dari `07-webapp/`, jalankan `npm run verify` (lint, validasi skenario, paritas, build). Jalankan server produksi lokal dengan `npm run start -- -p 3111` lalu `npm run test:ui`, `test:bugs`, `test:scenario`, `test:workflow`, `test:export`, dan `test:a11y`.
+- [ ] Preset `ilustratif` tetap menempatkan A3 di urutan pertama (CC `0,7674`). Preset `naskah_uts` tetap memberi CC A3 `0,6445`, C1 `23,95%`, dan CR `0,0104`. Ambil angka dari paritas dan naskah resmi, jangan mengubah expected value untuk meloloskan UI. UI tes membedakan preset berdasarkan nama/label, bukan warna.
+- [ ] Jalankan tambah titik dari peta, simpan/restore, reset, impor/ekspor JSON dan CSV kedua preset, ubah C9/plafon, bandingkan skenario, dan sensitivitas. Simulasikan peta gagal memuat tile dan verifikasi jalur 2D tetap dapat dipakai. Cetak preview memastikan hanya laporan yang muncul dan tabel tidak terpotong.
+- [ ] Bandingkan ukuran bundle dan request awal Dashboard sebelum/sesudah. Hero harus SVG statis dan tidak memperkenalkan WebGL, pustaka animasi, atau fetch gambar dekoratif. Pastikan ukuran peta tidak meloncat saat font/peta dimuat. Hentikan penambahan efek jika menurunkan keterbacaan, responsivitas, atau kestabilan peta.
+
+**Sumber angka:** patokan visual mengikuti `artcraft-design/DESIGN.md` §3–7 dan §15. Angka model berasal dari `dss_revisi_markdown/dss_revisi.md`, preset aplikasi, dan pemeriksaan `07-webapp/scripts/parity.mts`. Tidak ada hasil uji implementasi baru yang diklaim dalam rencana ini.

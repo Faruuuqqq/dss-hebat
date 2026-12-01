@@ -1,7 +1,8 @@
 /**
  * Uji interaksi UI aplikasi Next.js SiPrioCCTV di peramban sungguhan.
  *
- * Menguji 5 layar (Dashboard, Data Kriteria, Pembobotan AHP, Hasil & Anggaran, Uji Sensitivitas).
+ * Menguji beranda dan 6 layar kerja (Dashboard, Data Kriteria, Pembobotan AHP,
+ * Hasil & Anggaran, Bandingkan Skenario, Uji Sensitivitas).
  *
  * Jalankan:
  *   BASE_URL=http://127.0.0.1:3111 node scripts/ui-check.mjs
@@ -59,30 +60,47 @@ page.on("response", (r) => {
   if (r.status() >= 400) errors.push(`HTTP ${r.status()} ${r.url()}`);
 });
 
-console.log("=== 1. Layar Dashboard (/) ===");
+console.log("=== 0. Beranda (/) ===");
 await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+await page.screenshot({ path: ".shots/screen-0-landing.png", fullPage: true });
+
+chk(
+  "judul beranda",
+  (await page.locator("main h1").textContent())?.trim(),
+  "Prioritas CCTV untuk Jatinangor"
+);
+chk("beranda tanpa toolbar dataset", (await page.locator(".toolbar").count()), 0);
+chk(
+  "tautan buka aplikasi",
+  await page.getByRole("link", { name: "Buka Dashboard" }).first().getAttribute("href"),
+  "/dashboard"
+);
+chk("beranda memuat metode", (await page.locator("#metode").count()) > 0, true);
+
+console.log("=== 1. Layar Dashboard (/dashboard) ===");
+await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
 await page.screenshot({ path: ".shots/screen-1-dashboard.png", fullPage: true });
 
-chk("judul dashboard", (await page.locator("main h1").textContent())?.trim(), "Ringkasan Prioritas CCTV");
+chk("judul dashboard", (await page.locator("main h1").textContent())?.trim(), "Prioritas CCTV Jatinangor");
 const pageText = await page.innerText("main");
-chk("KPI segmen dievaluasi", pageText.includes("Segmen dievaluasi") && pageText.includes("5"), true);
-chk("KPI urgensi tertinggi A3", pageText.includes("A3 · 0,7674"), true);
-chk("KPI konsistensi AHP", pageText.includes("CR ≤ 0,002"), true);
+chk("daftar peringkat memuat 5 segmen", (await page.locator(".ranking-list li").count()), 5);
+chk("KPI urgensi tertinggi A3", pageText.includes("A3") && pageText.includes("0,7674"), true);
+chk("status simulasi terlihat", pageText.includes("[SIMULASI]"), true);
 chk("KPI anggaran Fase 1", pageText.includes("Rp14,0 jt"), true);
 chk("peringkat 1 A3 di daftar", pageText.includes("A3") && pageText.includes("Persimpangan Hegarmanah") && pageText.includes("0,7674"), true);
-chk("peta prioritas termuat", (await page.locator("canvas, svg").count()) > 0, true);
+chk("peta prioritas termuat", (await page.locator(".leaflet-container").count()) > 0, true);
 
 // Test map mode switch
-await page.getByRole("tab", { name: "Kelayakan C9" }).click();
+await page.getByRole("button", { name: "Kelayakan C9" }).click();
 await page.waitForTimeout(200);
-await page.getByRole("tab", { name: "Urgensi" }).click();
+await page.getByRole("button", { name: "Urgensi" }).click();
 await page.waitForTimeout(200);
 
 console.log("\n=== 2. Layar Data Kriteria (/kriteria) ===");
 await page.goto(`${BASE}/kriteria`, { waitUntil: "networkidle" });
 await page.screenshot({ path: ".shots/screen-2-kriteria.png", fullPage: true });
 
-chk("judul kriteria", (await page.locator("main h1").textContent())?.trim(), "Data Kriteria Segmen");
+chk("judul kriteria", (await page.locator("main h1").textContent())?.trim(), "Edit Nilai Kriteria");
 const kriteriaText = await page.innerText("main");
 chk("tabel matriks keputusan", kriteriaText.includes("Matriks keputusan"), true);
 chk("sumber data ditampilkan", kriteriaText.includes("Sumber data & status"), true);
@@ -90,7 +108,7 @@ chk("sumber data ditampilkan", kriteriaText.includes("Sumber data & status"), tr
 // Click row to change selection
 await page.locator("table tbody tr").nth(1).click();
 await page.waitForTimeout(200);
-chk("form edit berubah ke A2", (await page.innerText("main")).includes("Ubah nilai · A2"), true);
+chk("form edit berubah ke A2", (await page.innerText("main")).includes("Edit nilai · A2"), true);
 
 console.log("\n=== 3. Layar Pembobotan AHP (/ahp) ===");
 await page.goto(`${BASE}/ahp`, { waitUntil: "networkidle" });
@@ -112,16 +130,25 @@ console.log("\n=== 4. Layar Hasil & Anggaran (/hasil) ===");
 await page.goto(`${BASE}/hasil`, { waitUntil: "networkidle" });
 await page.screenshot({ path: ".shots/screen-4-hasil.png", fullPage: true });
 
-chk("judul hasil", (await page.locator("main h1").textContent())?.trim(), "Hasil TOPSIS & Alokasi Anggaran");
+chk("judul hasil", (await page.locator("main").getByRole("heading", { level: 1 }).innerText()).trim(), "Hasil TOPSIS & Alokasi Anggaran");
 const hasilText = await page.innerText("main");
 chk("tabel TOPSIS tampil", hasilText.includes("Peringkat urgensi dan jarak"), true);
 chk("A3 peringkat 1", hasilText.includes("A3 Persimpangan Hegarmanah"), true);
-chk("kartu alokasi fase 1", hasilText.includes("FASE 1 · SEGERA"), true);
-chk("input plafon tampil", (await page.locator('input[type="number"]').count()) >= 2, true);
+chk("kartu alokasi fase 1", await page.getByRole("heading", { name: /Fase 1 · Segera/i }).isVisible(), true);
+chk("input plafon tampil", await page.getByLabel("Plafon per fase dalam Rupiah").isVisible(), true);
 
-console.log("\n=== 5. Layar Uji Sensitivitas (/sensitivitas) ===");
+console.log("\n=== 5. Layar Bandingkan Skenario (/perbandingan) ===");
+await page.goto(`${BASE}/perbandingan`, { waitUntil: "networkidle" });
+await page.screenshot({ path: ".shots/screen-5-perbandingan.png", fullPage: true });
+
+chk("judul perbandingan", (await page.locator("main h1").textContent())?.trim(), "Bandingkan Skenario");
+const compareText = await page.innerText("main");
+chk("ringkasan acuan dan simulasi", compareText.includes("Acuan ·") && compareText.includes("Simulasi"), true);
+chk("tabel perubahan peringkat", compareText.includes("Perubahan peringkat dan fase"), true);
+
+console.log("\n=== 6. Layar Uji Sensitivitas (/sensitivitas) ===");
 await page.goto(`${BASE}/sensitivitas`, { waitUntil: "networkidle" });
-await page.screenshot({ path: ".shots/screen-5-sensitivitas.png", fullPage: true });
+await page.screenshot({ path: ".shots/screen-6-sensitivitas.png", fullPage: true });
 
 chk("judul sensitivitas", (await page.locator("main h1").textContent())?.trim(), "Uji Sensitivitas Bobot");
 const sensText = await page.innerText("main");
@@ -134,7 +161,7 @@ await page.waitForTimeout(200);
 await page.getByRole("button", { name: "+20%" }).click();
 await page.waitForTimeout(200);
 
-console.log("\n=== 6. Pemeriksaan Aksesibilitas & Error Konsol ===");
+console.log("\n=== 7. Pemeriksaan Aksesibilitas & Error Konsol ===");
 chk("tanpa error konsol/halaman", errors.length === 0 ? "bersih" : errors.join(" | "), "bersih");
 
 await browser.close();
@@ -143,4 +170,4 @@ if (fail > 0) {
   console.log(`\n${fail} UJI UI GAGAL`);
   process.exit(1);
 }
-console.log("\nSEMUA UJI UI INTERAKTIF LULUS (5 LAYAR TEREPRODUKSI) ✅");
+console.log("\nSEMUA UJI UI INTERAKTIF LULUS (BERANDA + 6 LAYAR) ✅");

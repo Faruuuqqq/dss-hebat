@@ -1,4 +1,21 @@
-import type { TopsisResult } from "./types.ts";
+import type { TopsisResult, TopsisTrace } from "./types.ts";
+
+export function buildTopsisTrace(X: number[][], weights: number[] | Record<string, number>, alternativeIndex: number, criteriaCodes?: string[]): TopsisTrace {
+  const result = solveTopsis(X, weights, criteriaCodes);
+  const source = X[alternativeIndex] ?? [];
+  return {
+    alternativeIndex,
+    source: [...source],
+    normalized: result.R[alternativeIndex] ? [...result.R[alternativeIndex]] : [],
+    weighted: result.V[alternativeIndex] ? [...result.V[alternativeIndex]] : [],
+    idealPositive: [...result.Ap],
+    idealNegative: [...result.Am],
+    distancePositive: result.Dp[alternativeIndex] ?? 0,
+    distanceNegative: result.Dm[alternativeIndex] ?? 0,
+    closenessCoefficient: result.CC[alternativeIndex] ?? 0,
+    rank: result.rankings[alternativeIndex] ?? 0,
+  };
+}
 
 export function solveTopsis(
   X: number[][],

@@ -46,20 +46,20 @@ Repo ini **bukan codebase perangkat lunak biasa**, melainkan repo proyek akademi
 - **Data yang belum dari lapangan wajib dilabeli** `[SIMULASI]` / "estimasi terdokumentasi".
 - **Konvensi commit:** satu baris (one-liner) `feat|fix|docs|data|refactor|chore|test|build(<scope>): <ringkas>`, maksimal ~72 karakter, tanpa bullet di badan pesan. Satu commit = satu perubahan logis. Commit **berurutan**, bukan paralel: satu repo hanya punya satu index sehingga commit bersamaan akan bentrok di `index.lock`.
 
-## 4. Status terkini (per 23 Nov 2026)
+## 4. Status terkini (per 26 Nov 2026)
 
 | Area | Status |
 |---|---|
 | **Sumber kebenaran** | `dss_revisi_markdown/dss_revisi.md` (lihat §2.1) |
 | Proposal SCR (`dss_revisi_markdown/dss_revisi.md`) | SELESAI, sudah dinilai/dikumpulkan |
 | Aplikasi offline (`05-aplikasi/`) | SELESAI — 1 file HTML offline, engine data-driven, filter C9 aktif |
-| Aplikasi modern (`07-webapp/`) | SELESAI — Next.js 16 + TS + Tailwind 4; 5 layar; peta **GIS Leaflet/OSM** + alt **2D SVG** (3D Three.js dihapus); 2 preset dataset; **Skenario Saya** (tambah titik via klik peta, localStorage, ekspor/impor JSON); `NumberCell` (input angka aman) aktif; Supabase opsional |
+| Aplikasi modern (`07-webapp/`) | SELESAI — Next.js 16 + TS + Tailwind 4; **beranda `/` + 6 layar kerja** (Dashboard di `/dashboard`, termasuk Bandingkan Skenario); **bahasa visual ArtCraft Light** (kertas hangat, hairline 1 px, siku, Archivo/Inter/Geist Mono, light mode saja); **warna data terpusat di `lib/palette.ts`**; peta **GIS Leaflet/OSM** + alt **2D SVG**; 2 preset dataset; **Skenario Saya**; `NumberCell` aktif; Supabase opsional |
 | Data CCTV & spasial | ETLE resmi 1 titik (lokasi deskriptif) + CCTV Desa Hegarmanah; daftar ATCS publik tidak memuat titik Jatinangor; koordinat A1–A5 diselaraskan ke OpenStreetMap, nilai C7 tetap estimasi dataset |
 | Paper hasil (`06-paper-hasil/`) | SELESAI — diselaraskan ke `dss_revisi`, **tercompile 5 halaman** tanpa error (Tectonic) |
 | Paper fase proposal (`04-paper/`) | SELESAI — AHP 8×8/PRISMA 416, **tercompile 8 halaman**; diagram arsitektur TikZ kanonik |
 | Data & sumber (`08-docs/data-dan-sumber.md`) | SELESAI — BPS + E-Office; inventaris kamera riil Jatinangor |
 | Dokumentasi SE (`08-docs/`) | SELESAI — SRS (FR/NFR/acceptance), traceability, UML Mermaid, mockup; instrumen survei lapangan |
-| Verifikasi | `npm run verify` LULUS; suite peramban `test:ui`, `test:a11y`, `test:bugs`, `test:export` |
+| Verifikasi | `npm run verify` LULUS; suite peramban `test:ui`, `test:a11y`, `test:bugs`, `test:scenario`, `test:workflow`, `test:export` |
 | Git | branch `main`; siap di-commit/`push` |
 
 ## 5. Invarian (JANGAN dilanggar tanpa alasan kuat)
@@ -78,8 +78,9 @@ Repo ini **bukan codebase perangkat lunak biasa**, melainkan repo proyek akademi
 ## 6. Keputusan teknologi yang sudah dikunci (untuk tugas aplikasi)
 
 - **Next.js** (App Router) + **TypeScript** + **Tailwind CSS**, deploy **Vercel**.
-- **Supabase** (Postgres + Auth + RLS) terintegrasi pada repository data aplikasi, dengan fallback graceful ke berkas JSON statis jika env Supabase tidak ada.
-- **Mockup**: desain UI mengikuti mockup 5 layar [`SiPrioCCTV Jatinangor.html`](SiPrioCCTV Jatinangor.html) (Dashboard, Data Kriteria, Pembobotan AHP, Hasil TOPSIS & Anggaran, Uji Sensitivitas).
+- **Supabase** (Postgres + RLS) memiliki skema, data awal, dan repositori baca untuk tahap integrasi. Store aplikasi saat ini membaca preset dari JSON statis dan menyimpan skenario di browser.
+- **Mockup**: desain UI mengikuti mockup 5 layar [`SiPrioCCTV Jatinangor.html`](SiPrioCCTV Jatinangor.html) (Dashboard, Data Kriteria, Pembobotan AHP, Hasil TOPSIS & Anggaran, Uji Sensitivitas), ditambah layar **Bandingkan Skenario** dan **beranda** statis di `/`.
+- **Warna data**: peringkat, fase, klaster, status C9/gap, dan kolom peta memakai `lib/palette.ts`. Hue wajib berasal dari `artcraft-design/DESIGN.md`; jangan menambah hex baru di komponen.
 - Mesin AHP–TOPSIS harus dipisah dari data (**data-driven**), mendukung mode hierarki maupun datar, diuji paritas dengan angka invarian di atas.
 - Visualisasi peta: **peta GIS interaktif Leaflet + OpenStreetMap** (client-only via `next/dynamic`, `ssr: false`) sebagai tampilan utama, dengan alternatif **SVG 2D skematik**. Tampilan **3D Three.js dihapus** (kurang informatif dibanding peta dasar nyata).
 - **Gambar arsitektur**: satu sumber TikZ `assets/diagram/arsitektur-4-lapis-kanonik.tex`, dimuat vektor oleh kedua paper. PNG (jika perlu) dibangun via `assets/diagram/build-arsitektur-png.sh`. Jangan pakai PNG lama.
@@ -145,7 +146,7 @@ bash assets/diagram/build-arsitektur-png.sh
 cd 07-webapp && npm run verify        # lint + scenario-check + parity (75 cek) + build (harus lulus)
 # uji peramban: jalankan `npx next start -p 3111` lebih dulu, lalu (skrip default BASE_URL=http://127.0.0.1:3111):
 #   npm run test:bugs                 # perilaku input angka NumberCell
-#   npm run test:ui                   # interaksi 5 layar + peta GIS
+#   npm run test:ui                   # beranda + 6 layar kerja + peta GIS
 #   npm run test:scenario             # alur Skenario Saya (tambah titik, klik peta, ekspor/impor)
 #   npm run test:export               # ekspor CSV dua preset (unduhan nyata)
 #   npm run test:a11y                 # axe-core WCAG 2.1 A/AA (desktop + mobile)

@@ -7,15 +7,15 @@ Entri **terbaru di paling atas**. Setiap entri wajib memuat: tanggal · apa yang
 
 ---
 
-## Status ringkas (per 20 Nov 2026)
+## Status ringkas (per 26 Nov 2026)
 
 | Area | Status |
 |---|---|
 | **Sumber kebenaran** | `dss_revisi_markdown/dss_revisi.md` (AHP datar 8×8; PRISMA 582→416→121→12) |
 | Proposal SCR (UTS) `dss_revisi.md` | SELESAI, sudah dikumpulkan ke dosen |
 | Aplikasi DSS Offline (`05-aplikasi/`) | SELESAI (web app 1 file, offline; fokus edit diperbaiki; ambang C9 operasional; biaya > plafon tidak dialokasikan) |
-| Aplikasi Modern (`07-webapp/`) | SELESAI — Next.js 16 + Leaflet GIS (OSM) + Three.js + Supabase; 5 layar terintegrasi; 2 preset dataset; Tri-View map (GIS OSM + 3D Kolom + 2D Skematik) dengan koordinat dunia nyata Jatinangor; 0 pelanggaran a11y |
-| Test suite | SELESAI — 75 parity check, Chromium UI check (5 layar), ekspor CSV terverifikasi, a11y WCAG 2.1 AA |
+| Aplikasi Modern (`07-webapp/`) | SELESAI — Next.js 16 + Leaflet GIS (OSM) + Supabase; **beranda `/` + 6 layar kerja** (Dashboard di `/dashboard`); desain **ArtCraft Light** (light-only); **warna data terpusat di `lib/palette.ts`**; peta GIS + fallback 2D; 2 preset dataset; Skenario Saya; 0 pelanggaran a11y |
+| Test suite | SELESAI — 75 parity check, Chromium UI check beranda + 6 layar, workflow 9/9, input NumberCell, Skenario Saya, ekspor CSV, a11y 7 halaman × desktop + mobile (14 pemindaian) |
 | Paper hasil IEEE | SELESAI (.md + .tex), diselaraskan ke `dss_revisi` (BPS >98.000; 24 ref); tercompile **5 halaman** tanpa error (Tectonic) |
 | Data lapangan & spasial | RIIL level desa + koordinat lokasi jalan/gang nyata Jatinangor via OpenStreetMap Nominatim (jarak geodesik selaras $C_7$); nilai matriks per-gang = hybrid (estimasi) |
 | Commit git | branch `main`; siap di-commit berurutan |
@@ -26,6 +26,491 @@ Entri **terbaru di paling atas**. Setiap entri wajib memuat: tanggal · apa yang
 ---
 
 ## Log
+
+### 2026-11-30 · Sesi 68 — Verifikasi browser penuh dan pemulihan panel bukti
+
+**Konteks** — Uji browser yang sebelumnya tertahan karena Chromium tidak tersedia akhirnya dijalankan. Hasilnya memunculkan dua regresi fungsional dari sesi pembersihan teks: panel **Sumber data & status** hilang dari halaman Kriteria, dan ringkasan semua fase hilang dari Dashboard.
+
+**Keputusan** — Panel bukti dipulihkan dalam bentuk ringkas (`components/SegmentEvidence.tsx`): status per kriteria (Input manual/Impor CSV/Simulasi), tanggal input, keterangan tanggal pengukuran belum tercatat, dan checklist survei. Dashboard kembali menampilkan `AllocationSummary` berjudul **Rencana pemasangan bertahap**. Tautan "Lihat rincian alasan" diganti dari anchor mati menjadi `Link` ke `/hasil`. Status "Skenario Saya aktif" di Dashboard diberi `role="status"` agar konsisten dengan halaman Kriteria. Skrip uji lama diselaraskan dengan label ber-satuan dan pemilih preset yang kini hanya ada di Dashboard.
+
+**File** — `07-webapp/components/SegmentEvidence.tsx` (baru), `components/SegmentDecision.tsx`, `app/kriteria/page.tsx`, `app/dashboard/page.tsx`, `scripts/{ui-workflow,ui-check,ui-bugs,ui-scenario,ui-export}.mjs`.
+
+**Verifikasi** — `npm run verify` lulus (lint, scenario-check, parity, build). Uji browser dengan Chromium lokal: workflow **20/20**, ui-check **31/31**, ui-bugs **16/16**, ui-scenario **26 cek**, ui-export **17/17**, a11y **0 pelanggaran** pada 7 rute desktop + mobile. `git diff --check` lulus.
+
+**Open items** — Push ke GitHub dan deploy Vercel belum dilakukan. Nilai C1–C9 kandidat A6–A15 tetap `[SIMULASI]`.
+
+
+### 2026-11-28 · Sesi 67 — Perbaiki ringkasan jejak AHP
+
+**Konteks** — Setelah panel “Bagaimana bobot AHP terbentuk?” dipoles, pengguna melaporkan tampilannya menjadi rusak.
+
+**Keputusan** — Browser menampilkan marker bawaan `<summary>` bersamaan dengan layout flex sehingga ikon dan judul bertumpuk. Tegaskan layout summary dan hilangkan marker lintas browser. Sederhanakan label kontrol menjadi “Lihat jejak”/“Tutup jejak”; ubah label AHP menjadi teks biasa agar tidak menjadi kotak ikon berwarna.
+
+**File** — `07-webapp/app/ahp/page.tsx`, `07-webapp/app/globals.css`, `PROGRESS.md`.
+
+**Verifikasi** — Ditinjau langsung pada viewport ponsel: ringkasan tidak bertumpuk, empat langkah tampil dua kolom, detail tabel tetap bisa digeser, dan lebar dokumen sama dengan viewport (365 px). `npm run lint`, `npm run build`, dan `git diff --check` lulus.
+
+**Open items** — Periksa tampilan rilis pada perangkat nyata setelah deploy.
+
+---
+
+### 2026-11-28 · Sesi 66 — Poles panel jejak AHP
+
+**Konteks** — Pengguna meminta tampilan bagian “Bagaimana bobot AHP terbentuk?” diperindah secara UI.
+
+**Keputusan** — Ubah pembuka accordion menjadi panel dengan ikon AHP, deskripsi satu baris, dan affordance buka/tutup. Tambahkan roadmap empat tahap dan tata tiap langkah sebagai kartu bernomor. Tabel dan angka tetap responsif; roadmap berganti menjadi grid dua kolom pada ponsel.
+
+**File** — `07-webapp/app/ahp/page.tsx`, `07-webapp/app/globals.css`.
+
+**Verifikasi** — `npm run lint`, `npm run build`, dan `git diff --check` lulus.
+
+**Open items** — Screenshot visual langsung belum ditinjau karena sesi ini belum memakai browser.
+
+### 2026-11-28 · Sesi 65 — Tampilkan jejak AHP langkah demi langkah
+
+**Konteks** — Pengguna menilai tampilan jejak AHP masih berupa uraian plus satu tabel, belum memperlihatkan alur hitung yang bisa diikuti, dan UI/UX terasa kurang jelas.
+
+**Keputusan** — Panel AHP kini menunjukkan empat langkah berurutan: matriks mentah dan jumlah kolom; normalisasi dengan contoh hitung numerik dan tabel hasil; bobot rata-rata baris; lalu konsistensi dengan tabel A×w, rasio per baris menuju λmax, CI, RI, CR, dan interpretasi hasil. Tambahkan nomor langkah dan hierarki tipografi/pemisah visual.
+
+**File** — `07-webapp/app/ahp/page.tsx`, `07-webapp/app/globals.css`.
+
+**Verifikasi** — `npm run lint`, `npm run build`, dan `git diff --check` lulus.
+
+**Open items** — Tinjauan visual langsung di browser pada desktop/mobile tetap berguna untuk memastikan tabel langkah nyaman dipakai di layar sempit.
+
+### 2026-11-28 · Sesi 64 — Rapikan copy, jejak AHP, dan alasan prioritas
+
+**Konteks** — Pengguna meminta copy footer teknis dihapus, jejak AHP diperjelas, halaman Data Kriteria dibuat lebih fokus untuk edit nilai, serta panel “Mengapa titik ini diprioritaskan?” disamakan dengan gaya tabel Hasil dan lebih menonjolkan alasan utama.
+
+**Keputusan** — Hapus label “Light mode · Data [SIMULASI]”, blok footer “Metode”, dan kalimat status simulasi di footer. Jejak AHP kini menjelaskan tiga langkah dengan contoh skala Saaty, normalisasi, jumlah kolom, serta formula CI/CR. Data Kriteria berganti judul menjadi “Edit Nilai Kriteria”, diberi panduan tiga langkah, satuan pada setiap field, dan penjelasan C1–C8 vs C9/RAB. Panel alasan memakai tabel/data-table yang konsisten dengan Hasil, kolom nilai terpilih diberi tint keputusan, alasan utama diberi callout biru, dan catatan sumber/checklist yang diminta dihapus.
+
+**File** — `07-webapp/app/layout.tsx`, `07-webapp/app/ahp/page.tsx`, `07-webapp/app/kriteria/page.tsx`, `07-webapp/components/SegmentDecision.tsx`.
+
+**Verifikasi** — `npm run lint`, `npm run build`, dan `git diff --check` lulus. Parity sebelumnya tetap lulus; uji browser visual/a11y penuh masih membutuhkan Chromium Playwright.
+
+**Open items** — Perlu tinjauan visual desktop/mobile untuk memastikan callout alasan dan tabel edit tetap nyaman pada lebar layar sempit.
+
+### 2026-11-28 · Sesi 63 — Delta skenario dan kesimpulan sensitivitas
+
+**Konteks** — Pengguna meminta dua item tersisa dari rencana transparansi: delta perbandingan dan kesimpulan otomatis sensitivitas.
+
+**Keputusan** — Tambahkan utilitas murni `compareAllocationItems` untuk menghitung perubahan ranking, CC, fase, biaya, serta segmen baru/hilang. Halaman Bandingkan kini menampilkan empat ringkasan delta dan kolom Delta per segmen. Tambahkan `summarizeSensitivity` yang menghasilkan stabilitas peringkat pertama, stabilitas urutan penuh, jumlah pembalikan, dan skenario pembalikan; halaman Sensitivitas menampilkannya sebagai kesimpulan berbasis seluruh skenario.
+
+**File** — `07-webapp/lib/insights.ts`, `07-webapp/app/perbandingan/page.tsx`, `07-webapp/app/sensitivitas/page.tsx`, `07-webapp/scripts/parity.mts`.
+
+**Verifikasi** — `npm run verify` lulus (lint, scenario-check, parity, build) dan `git diff --check` lulus. Parity mencakup uji delta ranking/CC/fase dan insight rank 1 stabil serta reversal count = 2.
+
+**Open items** — Uji browser visual/a11y penuh masih menunggu executable Chromium Playwright di lingkungan kerja.
+
+### 2026-11-28 · Sesi 62 — Implementasi jejak AHP dan TOPSIS
+
+**Konteks** — Pengguna menyetujui implementasi rencana transparansi AHP–TOPSIS.
+
+**Keputusan** — Ditambahkan `buildTopsisTrace` pada engine dan komponen `TopsisTraceDetails` di Hasil. Setiap segmen kini dapat membuka langkah matriks keputusan, normalisasi, pembobotan, D⁺, D⁻, CC, dan ranking. Pembobotan AHP mendapat accordion jejak yang menampilkan normalisasi kolom, rata-rata prioritas, serta konteks uji CR. Dashboard tetap tidak memuat matriks teknis.
+
+**File** — `07-webapp/lib/engine.ts`, `07-webapp/lib/engine/types.ts`, `07-webapp/lib/engine/topsis.ts`, `07-webapp/scripts/parity.mts`, `07-webapp/components/TopsisTraceDetails.tsx`, `07-webapp/app/hasil/page.tsx`, `07-webapp/app/ahp/page.tsx`, `07-webapp/README.md`.
+
+**Verifikasi** — `npm run parity`, `npm run lint`, `npm run build`, dan `git diff --check` lulus. Parity menambahkan pemeriksaan trace CC A1 = 0,5774. Uji browser interaktif dan axe perlu dijalankan pada mesin dengan Chromium Playwright.
+
+**Open items** — Tambahkan ringkasan delta di Bandingkan dan kesimpulan otomatis di Sensitivitas; keduanya tidak diperlukan untuk memvalidasi trace inti.
+
+### 2026-11-28 · Sesi 61 — Rencana jejak perhitungan AHP–TOPSIS
+
+**Konteks** — Pengguna meminta rencana terperinci untuk memperdalam konteks DSS, AHP, TOPSIS, dan trace langkah demi langkah tanpa mengulang isi Dashboard dan Hasil.
+
+**Keputusan** — Rencana memisahkan Dashboard sebagai orientasi/eksplorasi, Pembobotan sebagai audit AHP, dan Hasil sebagai audit TOPSIS serta alokasi. Trace dibuat dari engine yang sama, dibuka lewat accordion/drawer, dan tetap membawa label `[SIMULASI]`. Tidak dibuat halaman Trace terpisah agar konteks tetap dekat dengan keputusan yang sedang diaudit.
+
+**File** — `tasks/plan-transparency-ahp-topsis.md`, `tasks/todo-transparency-ahp-topsis.md`.
+
+**Verifikasi** — Rencana memuat dependency graph, acceptance criteria, checkpoint, risiko, dan perintah verifikasi. Belum ada perubahan kode pada sesi ini.
+
+**Open items** — Menunggu persetujuan pengguna atas rencana sebelum implementasi Task 1–2 (kontrak trace engine dan formatter audit).
+
+### 2026-11-28 · Sesi 60 — Rapikan kontrol preset dan status dashboard
+
+**Konteks** — Pengguna meminta pemilih preset tidak berada di area paling atas, penjelasan perbedaan preset, serta label jumlah segmen dan CR AHP dibuat lebih jelas. Panel sumber/checklist per segmen juga diminta dihapus.
+
+**Keputusan** — Pemilih preset dipindahkan ke bagian **Kelola skenario** di bagian bawah Dashboard, dengan penjelasan Ilustratif (hierarki/demo) dan Acuan Naskah UTS (AHP datar 8×8/paper). Header kini hanya berisi navigasi. Metadata Dashboard memakai dua chip terpisah untuk jumlah segmen dan konsistensi AHP. Panel sumber data/checklist di Data Kriteria dihapus agar halaman fokus pada matriks dan pengeditan angka.
+
+**File** — `07-webapp/components/SiteHeader.tsx`, `07-webapp/app/dashboard/page.tsx`, `07-webapp/app/kriteria/page.tsx`, `07-webapp/app/page.tsx`, `07-webapp/components/SegmentEvidence.tsx` (dihapus), `07-webapp/README.md`.
+
+**Verifikasi** — `npm run verify` lulus (lint, scenario-check, parity, dan build produksi); `git diff --check` lulus. Uji browser visual tetap perlu dijalankan pada mesin dengan Chromium Playwright.
+
+**Open items** — Uji visual browser perlu dijalankan pada mesin dengan Chromium Playwright untuk memastikan posisi kontrol preset dan chip pada desktop/mobile.
+
+### 2026-11-28 · Sesi 59 — Verifikasi preset penilaian A6–A15
+
+**Konteks** — Melanjutkan permintaan agar pemilihan A6–A15 langsung mengisi C1–C9 dan biaya pada dialog Tambah titik.
+
+**Keputusan** — Preset A6–A15 mempertahankan koordinat patokan dan template penilaian `[SIMULASI]` yang dapat diedit. Setiap kandidat memiliki delapan nilai C1–C8, C9 dalam skala 1–5, dan biaya nonnegatif. Koordinat di luar batas peta tetap diberi peringatan, bukan diam-diam dipindahkan.
+
+**File** — `07-webapp/data/survey-candidates.ts`, `07-webapp/components/SegmentForm.tsx`, `07-webapp/scripts/ui-workflow.mjs`.
+
+**Verifikasi** — `npm run verify` lulus; pemeriksaan statis mengonfirmasi A6–A15 memiliki 10 koordinat dan penilaian lengkap; `git diff --check` lulus. `test:workflow` belum dapat dijalankan karena executable Chromium Playwright tidak tersedia di lingkungan ini.
+
+**Open items** — Jalankan `npm run test:workflow` pada mesin yang memiliki Chromium Playwright untuk verifikasi interaksi browser penuh. Nilai template tetap tidak boleh diperlakukan sebagai hasil survei atau data empiris.
+
+
+### 2026-11-28 · Sesi 58 — Prefill penilaian kandidat dari dialog
+
+**Konteks** — Pengguna meminta A6–A15 tidak hanya mengisi lokasi, tetapi juga langsung mengisi C1–C9 dan biaya ketika dipilih.
+
+**Keputusan** — Setiap kandidat A6–A15 sekarang memiliki template nilai `[SIMULASI]` untuk C1–C9 dan biaya. Nilai tampil pada langkah Penilaian, dapat diedit sebelum simpan, dan diberi keterangan eksplisit bahwa itu bukan hasil observasi. Pergantian antar-kandidat katalog tidak memunculkan konfirmasi berulang agar alurnya tetap cepat; konfirmasi tetap berlaku saat berpindah dari isian manual.
+
+**File** — `07-webapp/data/survey-candidates.ts`, `07-webapp/components/SegmentForm.tsx`, `07-webapp/scripts/ui-workflow.mjs`, `08-docs/data-dan-sumber.md`.
+
+**Verifikasi** — `npm run verify` lulus (lint, scenario-check, parity, build) dan `git diff --check` lulus. Uji browser tetap perlu dijalankan pada mesin dengan Chromium Playwright.
+
+**Open items** — Template angka tidak boleh dipakai sebagai data lapangan/paper; ganti dengan nilai yang bersumber atau tandai sebagai simulasi pada setiap keluaran.
+
+### 2026-11-28 · Sesi 57 — Validasi publik dan katalog kandidat A11–A15
+
+**Konteks** — Pengguna tidak dapat melakukan survei lapangan dan meminta kandidat tambahan A11–A15 dimasukkan ke aplikasi dengan dasar data internet yang dapat ditelusuri.
+
+**Keputusan** — A11–A15 sekarang tersedia di dialog **Tambah titik**. Setiap kandidat memakai koordinat patokan publik: Puri Indah/OSM (A11), alamat Sukawening (A12), sekolah Darul Fatwa (A13), SMKS PUI dan usulan PJU (A14), serta halte/Pintu D Unpad (A15). Koordinat diberi status patokan sementara; tidak diperlakukan sebagai titik pemasangan final. Sumber publik memvalidasi lokasi dan konteks, bukan skor C1–C9 atau RAB, sehingga nilai penilaian tetap harus berasal dari data numerik yang dapat ditelusuri dan tidak diisi secara spekulatif.
+
+**File** — `07-webapp/data/survey-candidates.ts`, `07-webapp/scripts/ui-workflow.mjs`, `07-webapp/README.md`, `08-docs/data-dan-sumber.md`.
+
+**Verifikasi** — `npm run verify` lulus (lint, scenario-check, parity, dan build produksi); `git diff --check` lulus. Skenario browser `test:workflow` sudah diperbarui untuk mengharapkan opsi A6–A15, tetapi tidak dapat dijalankan di lingkungan ini karena executable Chromium Playwright belum terpasang. Dokumentasi memuat koordinat WGS84, status patokan, dan tautan sumber publik.
+
+**Open items** — Jika aplikasi harus menghasilkan skor empiris tanpa survei, perlu diputuskan sumber numerik publik per kriteria (C1–C9 dan RAB) serta aturan normalisasi; jangan mengubah patokan lokasi menjadi data skor tanpa sumber.
+
+### 2026-11-28 · Sesi 56 — Finalisasi patokan kandidat dan palet data
+
+**Konteks** — Melanjutkan pekerjaan Sesi 55 setelah kandidat A6–A10 diberi patokan koordinat.
+
+**Keputusan** — Dialog kandidat mengisi koordinat patokan A6, A7, A8, A9, dan A10. Label dialog menjelaskan bahwa A6, A7, A8, dan A10 masih perlu digeser ke titik pemasangan hasil survei. Palet angka dan tabel memakai tint biru lembut, skor TOPSIS tebal, subtotal fase tegas, dan legenda peta ringkas.
+
+**File** — `07-webapp/data/survey-candidates.ts`, `components/SegmentForm.tsx`, `app/globals.css`, halaman Dashboard/Kriteria/Hasil/AHP/Bandingkan/Sensitivitas, `components/map/MapLegend.tsx`, README, dokumentasi koordinat, dan mockup.
+
+**Verifikasi** — Build produksi `npm run verify` lulus. Uji katalog A6–A10 lulus setelah koordinat patokan ditambahkan. `git diff --check` lulus. Uji regresi Sesi 55 tetap lulus, termasuk workflow 20/20 dan axe nol pelanggaran.
+
+**Open items** — Koordinat patokan perlu diganti dengan titik pemasangan hasil survei lapangan sebelum data kandidat digunakan sebagai hasil empiris. Push GitHub dan deploy Vercel belum dilakukan.
+
+---
+
+### 2026-11-28 · Sesi 55 — Perhalus penambahan titik, audit koordinat, dan data dashboard
+
+**Konteks** — Pengguna meminta alur tambah titik yang ringkas, kandidat A6–A10, validasi koordinat, pembersihan keterangan yang berlebihan, dan palet yang membuat angka serta tabel lebih mudah dibaca.
+
+**Keputusan** — Ganti form inline menjadi dialog dua langkah. Langkah lokasi menawarkan entri mandiri dan kandidat A6–A10. A9 memakai koordinat halte OSM yang terverifikasi. A6, A7, A8, dan A10 memakai patokan beserta tautan peta karena titik pemasangan spesifik belum ditentukan. ID baru dimulai A16 supaya ID kandidat A6–A15 tetap konsisten dengan dokumentasi. Ringkas legenda peta, header, dan teks bantuan. Gunakan tint biru untuk kolom keputusan, pilihan aktif, skor TOPSIS, dan subtotal fase.
+
+**File** — `07-webapp/components/SegmentForm.tsx`, `components/map/MapLegend.tsx`, `components/map/PriorityMap{GIS,2D}.tsx`, `data/survey-candidates.ts`, `lib/{palette,scenario}.ts`, Dashboard, Kriteria, Hasil, CSS, skrip UI, README, `08-docs/data-dan-sumber.md`, dan mockup terbaru.
+
+**Verifikasi** — `npm run verify` lulus. Chromium lulus `test:workflow` 20/20, `test:scenario`, `test:ui`, `test:bugs`, dan `test:export`. Axe melaporkan nol pelanggaran pada tujuh rute desktop dan ponsel. Tinjau render Dashboard, dialog ponsel, dan Hasil. Peta OSM mengonfirmasi jarak A1 <1 m ke Jalan Sayang, A2 sekitar 35 m ke Gang Ciseke, A3 sekitar 6 m ke Jalan Hegarmanah, A4 sekitar 50 m ke jalan permukiman terpetakan, A5 sekitar 3 m ke Jalan Cikuda, dan A6 sekitar 11 m ke Gang Ciseke.
+
+**Open items** — Validasi lapangan untuk batas segmen dan posisi pemasangan A1–A10, terutama A4 serta akses A7, A8, dan A10. Push GitHub dan deploy Vercel belum dilakukan.
+
+---
+
+### 2026-11-27 · Sesi 54 — Terapkan navigasi, Beranda, dan Dashboard keputusan
+
+**Konteks** — Pengguna meminta implementasi langsung atas rencana Beranda, navbar, dan Dashboard pada Sesi 53.
+
+**Keputusan** — Navbar memakai empat tujuan. Logo membuka Beranda dan navigasi lokal Hasil menjaga ketiga URL lama. Beranda menampilkan cuplikan preset Naskah UTS. Dashboard menampilkan keputusan berdasarkan skenario aktif dengan satu pilihan segmen untuk peta, peringkat, dan alasan. Di ponsel, Peta dan Peringkat menjadi tab dengan dukungan keyboard. Tautan dapat membuka pilihan titik dan panel yang sama.
+
+**File** — `07-webapp/app/`, `07-webapp/components/SiteHeader.tsx`, `ResultsNav.tsx`, `SegmentDecision.tsx`, `SegmentForm.tsx`, `components/map/`, `lib/store.tsx`, `lib/format.ts`, `scripts/ui-*.mjs`, `scripts/capture-mockups.mjs`, panduan webapp, dan tangkapan layar di `08-docs/mockup/`.
+
+**Verifikasi** — `npm run verify` dan uji algoritma offline lulus. Chromium lulus `test:workflow` (18/18), `test:ui`, `test:scenario`, `test:export`, dan `test:bugs`. Axe melaporkan nol temuan pada tujuh halaman di desktop dan ponsel. Periksa lebar 1440, 1024, 768, dan 390 px, zoom Chromium 200%, input sentuh, skenario satu segmen tanpa Fase 1, serta fallback 2D ketika tile OSM diblokir. Pohon aksesibilitas Chromium mengonfirmasi status pilihan sebagai live region `polite`.
+
+**Open items** — Uji audio dengan pembaca layar. Perubahan tersedia di checkout lokal. Push GitHub dan deploy Vercel belum dilakukan pada sesi ini.
+
+---
+
+### 2026-11-27 · Sesi 53 — Susun rencana Beranda dan Dashboard
+
+**Konteks** — Pengguna meminta rencana lengkap untuk landing page, navbar tanpa sidebar, dan interaksi peta, peringkat, serta alasan.
+
+**Keputusan** — Perkuat Beranda yang sudah ada dengan contoh simulasi, sederhanakan navbar menjadi empat tujuan, pertahankan URL hasil, dan letakkan ringkasan keputusan sebelum peta. Rincikan pemilihan segmen bersama, navigasi keyboard, serta uji desktop dan ponsel.
+
+**File** — `tasks/plan-landing-dashboard.md`, dengan tujuh langkah implementasi dan dua checkpoint.
+
+**Verifikasi** — Cocokkan rute, komponen, fakta data, dan skrip pengujian dengan checkout. Gunakan panduan lokal `web-design-guidelines` untuk meninjau elemen yang terkait. Periksa struktur dan tautan rencana.
+
+**Open items** — Tinjau rancangan sebelum implementasi.
+
+---
+
+### 2026-11-27 · Sesi 52 — Tinjau navigasi dan hierarki visual Dashboard
+
+**Konteks** — Pengguna meminta penilaian tampilan Dashboard dan mengusulkan navbar tanpa sidebar agar navigasi ringkas dan identitas visual khas.
+
+**Keputusan** — Pertahankan navbar global. Usulkan empat tujuan utama dan tempatkan perbandingan serta sensitivitas sebagai navigasi lokal di Hasil. Ringkas hero Dashboard dan dahulukan keputusan fase, peta, serta peringkat. Pertahankan gaya ArtCraft Light pada layar kerja.
+
+**File** — Tinjau `07-webapp/app/dashboard/page.tsx` dan `07-webapp/components/SiteHeader.tsx`. Catat temuan dalam `PROGRESS.md`.
+
+**Verifikasi** — Periksa build lokal di Chromium pada viewport 1440 × 900, 1024 × 900, dan 390 × 844. Peta mulai di sekitar 834 px pada desktop dan 1147 px pada ponsel. Inspektor desain menandai label kecil dan judul 40 px pada desktop. Cek menu ponsel dan rujukan skill audit antarmuka di skills.sh.
+
+**Open items** — Susun ulang Dashboard dan menu jika rancangan dilanjutkan ke implementasi.
+
+---
+
+### 2026-11-27 · Sesi 51 — Perkuat skenario, validasi input, dan ekspor CSV
+
+**Konteks** — Pengguna meminta perbaikan atas temuan audit Sesi 50.
+
+**Keputusan** — Validasi JSON sebelum diterapkan, termasuk preset, alternatif, C1–C9, RAB, bobot pasangan AHP, plafon, dan catatan sumber. Pakai aturan kriteria yang sama untuk form, editor, JSON, dan CSV. Sediakan Impor JSON dari kondisi awal dan konfirmasi untuk penggantian skenario, penghapusan, serta reset. Ekspor CSV memakai penanganan kutip dan Blob.
+
+**File** — `07-webapp/lib/{scenario,criteria-csv,format,store}.*`, Dashboard, Data Kriteria, Hasil, komponen NumberCell dan SiteHeader, uji regresi, serta dokumentasi status Supabase.
+
+**Verifikasi** — Reproduksi kasus audit dengan skrip uji. `npm run verify`, uji algoritma offline, uji skenario, ekspor CSV, input angka, UI, dan aksesibilitas lulus. Workflow lulus 13/13 setelah uji mengarahkan viewport ke peta sebelum melakukan pan. Ini menjaga drag berada di area layar setelah tombol Impor JSON tampil pada kondisi awal.
+
+**Open items** — Integrasi store dengan Supabase dan pengujian terhadap basis data aktif.
+
+---
+
+### 2026-11-27 · Sesi 50 — Audit praktik rekayasa dan kerapian kode
+
+**Konteks** — Pengguna meminta penilaian best practice dan clean code pada checkout utama. Audit berfokus pada alur DSS studi akademik dengan skenario yang disimpan per browser.
+
+**Keputusan** — Prioritaskan validasi skenario dan kriteria, pemulihan dan reset skenario, serta enkode ekspor CSV. Tinjau klaim integrasi Supabase dan jadikan pemeriksaan regresi bagian dari pemeriksaan perubahan kode.
+
+**File** — Audit `07-webapp/lib/{scenario.ts,criteria-csv.ts,store.tsx,supabase-repository.ts}`, entry point aplikasi modern, dan pengujian mesin `05-aplikasi/` serta `07-webapp/`. Catatan sesi ditambahkan ke `PROGRESS.md`.
+
+**Verifikasi** — `npm run verify`, `node 05-aplikasi/test-algoritma.mjs`, `test:workflow`, `test:scenario`, `test:export`, dan `test:a11y` lulus. Cek tambahan membuktikan data JSON tidak lengkap diterima, impor penilaian AHP rusak memicu error halaman, tombol impor absen ketika penyimpanan kosong, nilai C3 di luar skala diterima, reset menghapus data tanpa dialog, dan karakter pagar pada nama segmen memotong unduhan CSV.
+
+**Open items** — Perbaiki kasus yang ditemukan dan tambahkan uji regresi. Uji layanan Supabase yang terhubung jika alur aplikasi akan memakai data bersama.
+
+---
+
+### 2026-11-26 · Sesi 49 — Warna data konsisten + landing page di `/`
+
+**Konteks** — Pengguna meminta warna aplikasi konsisten dengan `artcraft-design/DESIGN.md`, lalu meminta halaman awal `/` berupa landing page sehingga dashboard tidak lagi menjadi halaman pertama.
+
+**Keputusan**
+- **Palet data terpusat:** `lib/palette.ts` memetakan peringkat 1–5 ke `PdfCraft #B70228`, `VectorCraft #B83A24`, `LightCraft #8A5800`, `accent-ink #1659C4`, dan `muted #626263`; fase 1/2/3 memakai merah, kuning-tanah, dan biru yang sama; status memakai `ok #457008`, `warn #8A5800`, `danger #B3261E`; klaster memakai Risiko/Paparan/Spasial/Kendala. Tidak ada hue baru di luar DESIGN.md. `#626263` adalah komposit muted 62% di atas permukaan sunken `#E9E8E4` untuk marker solid.
+- **Token CSS diselaraskan:** `--rank-1..5`, `--fase-*`, `--ok`, `--ok-soft`, dan border `chip-ok` di `app/globals.css` memakai nilai palet. Komponen peta, sensitivitas, kriteria, AHP, alokasi, dan dashboard tidak lagi menyimpan hex sendiri; ikon `app/icon.svg` ikut diganti ke tinta/kertas.
+- **Rute dipisah:** `app/page.tsx` menjadi beranda statis (server component, metadata sendiri) dengan hero wordmark + orbit, statistik ringkas, bab 01 Masalah, 02 Cara kerja, 03 Bukti & batas, 04 Mulai. Dashboard dipindah ke `app/dashboard/page.tsx` dengan impor satu tingkat lebih dalam.
+- **Komponen bersama:** orbit SVG diekstrak ke `components/OrbitDiagram.tsx` agar beranda dan dashboard memakai gambar yang sama.
+- **Navigasi:** item `Beranda` di `/` dan `Dashboard` di `/dashboard` (nomor 01). Navigasi penuh hanya tampil pada `>= 1280 px` agar tujuh item tidak berdesakan; di bawahnya drawer. Toolbar dataset disembunyikan di beranda, dan kepala bab beranda menempel langsung ke navigasi (`top: var(--nav-h)`).
+- **Landing tanpa klaim berlebih:** angka yang ditampilkan adalah angka acuan naskah (5 segmen, 8 kriteria, CR 0,0104, 3 fase); batas [SIMULASI], ambang C9 operasional, RAB estimasi, dan ketiadaan validasi lapangan ditulis eksplisit.
+- **Skrip uji mengikuti rute baru:** `ui-check` menambah cek beranda; `ui-workflow`, `ui-scenario`, `ui-a11y`, dan `capture-mockups` memakai `/dashboard`. Audit a11y kini 7 halaman × desktop/mobile.
+
+**File** — `07-webapp/lib/palette.ts`, `07-webapp/app/page.tsx`, `07-webapp/app/dashboard/page.tsx`, `07-webapp/components/OrbitDiagram.tsx`, `07-webapp/components/{SiteHeader,AllocationSummary}.tsx`, `07-webapp/components/map/{PriorityMapGIS,PriorityMap2D}.tsx`, `07-webapp/app/{globals.css,icon.svg,kriteria/page.tsx,ahp/page.tsx,hasil/page.tsx,sensitivitas/page.tsx}`, `07-webapp/scripts/{ui-check,ui-scenario,ui-workflow,ui-a11y,capture-mockups}.mjs`, `07-webapp/README.md`, `AGENTS.md`, `PROJECT_OVERVIEW.md`, `08-docs/{README,srs,traceability}.md`, `08-docs/mockup/README.md`, `08-docs/mockup/mockup-beranda*.png`, `PROGRESS.md`.
+
+**Verifikasi**
+- `npm run verify` LULUS: lint, scenario-check, 75 parity check, dan build Next.js; seluruh route aplikasi diprerender statis.
+- `test:ui` LULUS: beranda + 6 layar kerja, tanpa error konsol/jaringan. `test:bugs` 15/15, `test:scenario` LULUS, `test:export` LULUS dua preset, `test:workflow` 9/9 (dengan `CHROME` eksplisit).
+- `test:a11y` LULUS: 0 pelanggaran pada 7 halaman × desktop 1440 dan mobile 390 (14 pemindaian).
+- `scrollWidth` = lebar viewport pada 390/768/1024/1280/1440 untuk `/` dan `/dashboard`; navigasi penuh muncul di 1280, drawer di bawahnya.
+- Mockup `mockup-beranda.png` dan `mockup-beranda-mobile.png` dibuat; `mockup-desktop.png`/`mockup-mobile.png` kini mengambil `/dashboard`.
+
+**Open items** — Tabel matriks AHP masih perlu geser mendatar di ponsel. Perubahan sesi ini belum di-commit; working tree juga memuat fitur Sesi 38–47 yang belum di-commit.
+
+---
+
+### 2026-11-26 · Sesi 48 — Implementasi desain ArtCraft Light pada webapp
+
+**Konteks** — Pengguna meminta `artcraft-design/DESIGN.md` diterapkan langsung pada `07-webapp/`, hanya light mode. Rencana kerja ada di `tasks/plan-artcraft-light.md` (Sesi 47).
+
+**Keputusan**
+- Token ArtCraft dipusatkan di `app/globals.css`: kertas `#f2f1ee`, hairline 1 px, sudut siku, satu aksen biru (`#2d81ff`, teks `#1659c4`), dan `color-scheme: light` tanpa cabang dark mode. Alias Tailwind lama dipertahankan agar komponen tetap bekerja.
+- Tipografi baru: Archivo variable (`wght`/`wdth`) untuk display, Inter untuk isi, Geist Mono untuk label HUD/tombol/chip. H1 hero 40 px, wordmark hingga 80 px, mono 10–11 px.
+- Shell baru: `SiteHeader` kertas 49 px + toolbar dataset (preset, peran, reset), drawer kertas dengan Escape, footer tiga sel bergaris, dan skip link. Navigasi aktif berupa blok invert.
+- Dashboard: hero wordmark + orbit SVG statis (tanpa Three.js), bab bernomor, indeks bab margin kiri dan penggaris progres margin kanan pada >= 1400 px, panel hairline, pita keputusan sunken, serta alasan prioritas dan alokasi bertahap.
+- Enam layar dimigrasikan ke komponen siku: tabel, chip, input, segmented, tombol. Penanda perubahan sensitivitas memakai garis + teks tebal, bukan hanya warna. Warna peringkat/fase tetap bermakna data.
+- Peta GIS: palet baru, kontrol siku, overlay ponsel disembunyikan, tinggi kanvas 280/320/340 px, dan animasi zoom/inersia Leaflet dimatikan agar pan/zoom deterministik dan ramah `prefers-reduced-motion`. Peta 2D ikut diselaraskan.
+- Kontras label kecil dinaikkan (muted, bukan faint), fokus memakai aksen terang, dan area tombol minimal 44 px. Tab AHP menjadi 2×2 di ponsel.
+- Dokumentasi diselaraskan: README webapp, AGENTS.md, SRS, traceability, UML, PROJECT_OVERVIEW, indeks 08-docs, dan README mockup. Mockup resmi diregenerasi, termasuk `mockup-perbandingan.png`.
+
+**File** — `07-webapp/app/{globals.css,layout.tsx,page.tsx,kriteria/page.tsx,ahp/page.tsx,hasil/page.tsx,perbandingan/page.tsx,sensitivitas/page.tsx}`, `07-webapp/components/{SiteHeader,ChapterNav,AllocationSummary,SegmentDecision,SegmentEvidence,SegmentForm,CriteriaCsvImport}.tsx`, `07-webapp/components/map/{PriorityMapPanel,PriorityMapGIS,PriorityMap2D}.tsx`, `07-webapp/scripts/{ui-check,ui-a11y,capture-mockups}.mjs`, `07-webapp/README.md`, `AGENTS.md`, `PROJECT_OVERVIEW.md`, `08-docs/{README,srs,traceability,uml,data-dan-sumber}.md`, `08-docs/mockup/*`, `tasks/plan-artcraft-light.md`.
+
+**Verifikasi**
+- `npm run verify` LULUS: lint, scenario-check, 75 parity check, dan build 9 rute.
+- `test:ui` LULUS untuk 6 layar; `test:bugs` LULUS 15/15; `test:workflow` 9/9 (diulang 3× dan stress drag-zoom 10/10 setelah animasi Leaflet dimatikan); `test:scenario` LULUS; `test:export` LULUS kedua preset.
+- `test:a11y` LULUS: 0 pelanggaran pada 6 layar × desktop 1440 dan mobile 390.
+- `scrollWidth` = 390 pada keenam rute mobile (tanpa geser mendatar halaman). Mockup `08-docs/mockup/` dan screenshot `.shots/artcraft/` diperbarui.
+
+**Open items** — Tinjau visual di perangkat nyata/Vercel. Tabel matriks AHP masih perlu geser mendatar di ponsel; pertimbangkan petunjuk geser. Perubahan belum di-commit; working tree juga memuat fitur Sesi 38–47 yang belum di-commit.
+
+---
+
+### 2026-11-26 · Sesi 47 - Rencana redesign ArtCraft Light
+
+**Konteks:** Pengguna mengganti acuan desain dari Apple ke `artcraft-design/DESIGN.md`, meminta light mode saja dan belum meminta implementasi.
+
+**Keputusan:** Rencanakan adaptasi bahasa visual ArtCraft ke enam layar SiPrioCCTV. Pakai orbit SVG statis dan pertahankan model, dataset, perilaku skenario, serta fungsi peta.
+
+**File:** `tasks/plan-artcraft-light.md` dan log ini. Kode aplikasi tidak diubah.
+
+**Verifikasi:** Cocokkan rencana dengan panduan visual, komponen keenam rute, dan skrip npm yang tersedia. Tidak ada uji runtime baru karena ini tahap rencana.
+
+**Open items:** Implementasi menunggu permintaan pengguna. Saat mulai, rekam baseline visual dan fungsi checkout yang sedang dimodifikasi.
+
+---
+
+### 2026-11-26 · Sesi 46 — Sinkronkan desain dan state webapp ke checkout utama
+
+**Konteks** — Mount `/mnt/data` kembali writable. Pengguna meminta pekerjaan dilanjutkan di checkout utama, bukan hanya di salinan kerja.
+
+**Keputusan** — Sinkronkan source `07-webapp/` dari salinan kerja Sesi 44/45 ke `/mnt/data/project/dss/07-webapp/`, termasuk desain Apple dan fitur Sesi 38–43 yang menjadi prasyaratnya. Sertakan `08-docs/data-dan-sumber.md` (A1–A15), `08-docs/instrumen-survei-lapangan.md`, `AGENTS.md`, dan `PROGRESS.md`. `node_modules`, `.next`, `.shots`, dan `.env.local` tidak disentuh. Backup state lama disimpan di `/home/faruq/dss-mnt-backup-20261126-1521/`. `Sidebar.tsx` diganti `SiteHeader.tsx`.
+
+**File** — `07-webapp/**`, `08-docs/data-dan-sumber.md`, `08-docs/instrumen-survei-lapangan.md`, `AGENTS.md`, `PROGRESS.md`.
+
+**Verifikasi** — `npm run verify` LULUS di `/mnt/data` (lint, scenario-check, 75 parity, build 9 rute). Suite peramban di `/mnt/data`: `test:ui` 5 layar, `test:bugs` 15/15, `test:scenario` 23/23, `test:export` 17/17, `test:workflow` 9/9, `test:a11y` 0 pelanggaran. Screenshot desktop dan responsif tersimpan di `07-webapp/.shots/`.
+
+**Open items** — Tinjau diff, commit, lalu push/deploy bila disetujui. Perubahan belum di-commit.
+
+---
+
+### 2026-11-26 · Sesi 45 — Telusuri lima kandidat survei tambahan
+
+**Konteks** — Pengguna meminta kandidat A11–A15 untuk mempertimbangkan lebih banyak segmen.
+
+**Keputusan** — Tambahkan akses Puri Indah, Jalan Sukawening, pertigaan dekat Darul Fatwa, jalur Taraju–Kiaraberes, dan jalur pejalan kaki di luar Gerbang D Unpad. Prioritaskan tinjauan awal Puri Indah dan Sukawening karena ada bukti hunian mahasiswa atau kos.
+
+**File** — `08-docs/data-dan-sumber.md` §10.3 dan log GPS dalam `08-docs/instrumen-survei-lapangan.md` pada salinan Git.
+
+**Verifikasi** — Cocokkan masing-masing lokasi dengan sumber. Periksa ID kandidat, kolom tabel, tautan lintas dokumen, dan diff dokumentasi.
+
+**Open items** — Tetapkan batas kandidat di lapangan, cek cakupan A15 terhadap A6, dan ukur C1–C8 untuk segmen terpilih.
+
+---
+
+### 2026-11-26 · Sesi 44 — Terapkan bahasa desain Apple pada webapp
+
+**Konteks** — Pengguna meminta design system Apple (satu aksen biru, permukaan putih/parchment/near-black, tipografi rapat, tombol pill, kartu hairline, navigasi atas tipis) diterapkan pada aplikasi `07-webapp/`.
+
+**Keputusan**
+- Token warna/tipe/komponen dipusatkan di `app/globals.css` (Action Blue `#0066cc`, parchment `#f5f5f7`, tile `#272729`, hairline `#e0e0e0`). Inter dimuat via `next/font`; kelas komponen berada di `@layer components` agar utility Tailwind (`hidden`, `w-full`, `h-1.5`) tetap menang.
+- Sidebar diganti `components/SiteHeader.tsx`: bar global hitam 44 px + sub-nav frosted 52 px, pemilih preset/peran/reset di sub-nav, drawer untuk layar < 1024 px. `Sidebar.tsx` dihapus.
+- Dashboard disusun ulang: hero → status skenario → peta/peringkat → tile keputusan near-black → alasan prioritas → alokasi bertahap. Peta dijaga berada dalam viewport 1000 px pada 1440 px agar uji pan/zoom tetap sah.
+- Warna peringkat/fase dipertahankan hanya sebagai makna data (bukan aksen kedua); label, angka kanonik, `NumberCell`, mesin AHP–TOPSIS, dan seluruh teks yang diuji tidak diubah.
+- Peta GIS/2D, impor CSV, kartu alokasi, alasan prioritas, bukti sumber, ringkasan cetak, dan halaman Bandingkan Skenario ikut diselaraskan.
+
+**File** — `07-webapp/app/globals.css`, `app/layout.tsx`, `app/page.tsx`, `app/{kriteria,ahp,hasil,perbandingan,sensitivitas}/page.tsx`, `components/SiteHeader.tsx`, `components/{AllocationSummary,CriteriaCsvImport,SegmentDecision,SegmentEvidence,SegmentForm}.tsx`, `components/map/*`, `07-webapp/README.md`, `AGENTS.md`.
+
+**Verifikasi** — `npm run verify` LULUS (lint, scenario-check, 75 parity, build 9 rute). Peramban: `test:ui` 5 layar lulus, `test:bugs` 15/15, `test:scenario` 23/23, `test:export` 17/17, `test:workflow` 9/9, `test:a11y` 0 pelanggaran (desktop + mobile). `scrollWidth` = 390/768/1024 pada uji responsif; screenshot tersimpan di `07-webapp/.shots/`.
+
+**Open items** — Tinjau visual di perangkat nyata/Vercel; pertimbangkan menyatukan chip preset di sub-nav dengan indikator status pada hero bila ingin lebih minimal.
+
+---
+
+### 2026-11-26 · Sesi 43 — Perjelas keputusan A1–A5 dan rancangan Dashboard
+
+**Konteks** — Pengguna meminta keputusan untuk setiap titik A1–A5 dan gambaran tampilan web.
+
+**Keputusan** — Untuk survei awal, ganti A2 dengan A6, keluarkan A4, dan tahan A1, A3, serta A5 sampai segmennya jelas. Usulkan tampilan Kandidat Survei sebagai halaman awal Dashboard dan Simulasi UTS untuk perhitungan A1–A5.
+
+**File** — `08-docs/data-dan-sumber.md` §10.2 dan `PROGRESS.md` pada salinan Git.
+
+**Verifikasi** — Cek keputusan untuk kelima titik, kesesuaian tiga kandidat dan dua patokan dengan audit §10.1, serta `git diff --check`.
+
+**Open items** — Implementasi Dashboard dan verifikasi lapangan.
+
+---
+
+### 2026-11-26 · Sesi 42 — Tentukan usulan titik peta utama
+
+**Konteks** — Pengguna meminta daftar konkret untuk web karena justifikasi pemilihan titik A1–A5 belum cukup kuat.
+
+**Keputusan** — Usulkan A6 Ciseke, A7 Caringin, dan A8 Wangsa Rajasa sebagai kandidat survei peta utama. Tampilkan A9 dan A10 sebagai patokan sekitar. Gunakan A1–A5 sebagai simulasi naskah UTS.
+
+**File** — `08-docs/data-dan-sumber.md` §10.1–10.2 pada salinan Git.
+
+**Verifikasi** — Cocokkan rujukan RKPD, Pusdatin, Humas Polri, serta halaman alamat usaha di Wangsa Rajasa. Cek perubahan dokumentasi dengan `git diff --check`.
+
+**Open items** — Terapkan usulan di web, pastikan batas segmen di lapangan, dan lengkapi nilai C1–C8.
+
+---
+
+### 2026-11-26 · Sesi 41 — Audit kandidat survei dan bukti C1–C8
+
+**Konteks** — Pengguna menyetujui kandidat tambahan dan meminta audit kredibilitas A1–A10 terhadap C1–C8.
+
+**Keputusan** — Tambahkan A6–A10 ke daftar survei. Cek batas A2 dan A6 dalam satu kunjungan untuk menghindari kandidat ganda. Prioritaskan akses permukiman, dengan halte dan sekolah sebagai pembanding bila ada kaitan dengan hunian mahasiswa. Masukkan nilai lapangan ke Skenario Saya setelah pengukuran.
+
+**File** — `08-docs/data-dan-sumber.md` dan `08-docs/instrumen-survei-lapangan.md` pada salinan Git yang bisa ditulis.
+
+**Verifikasi** — Cocokkan pin A1–A5 dengan geometri jalan OSM dan definisi C1–C8 dengan Tabel VII. Cek susunan tabel, tautan internal, dan diff dokumentasi.
+
+**Open items** — Tentukan batas gang A1 dan A4, uji tumpang tindih A2/A6, dan ukur C1–C8 pada segmen yang lolos survei awal.
+
+---
+
+### 2026-11-26 · Sesi 40 — Telusuri kandidat tambahan CCTV Jatinangor
+
+**Konteks** — Pengguna meminta alternatif lokasi dengan justifikasi yang bisa ditelusuri ke sumber publik.
+
+**Keputusan** — Usulkan segmen Ciseke RW 03, akses Caringin Regency 2, akses Wangsa Rajasa, Halte IPDN B, dan belokan SMPN 1 Jatinangor sebagai calon survei. Tempatkan Cilayung–Cinumbangan sebagai opsi penghubung. Gunakan koordinat fasilitas hanya sebagai patokan.
+
+**File** — Catatan di `PROGRESS.md` pada salinan Git. Rujukan daring meliputi RKPD Sumedang 2025, Pusdatin Kemendikdasmen, rilis Polda Jabar, OpenStreetMap, dan laporan pengaturan lalu lintas.
+
+**Verifikasi** — Cocokkan nama dan lokasi administratif dengan sumber publik. Koordinat sekolah diperoleh dari Pusdatin dan posisi Halte IPDN B dari node OpenStreetMap 11711185189.
+
+**Open items** — Cek batas Ciseke RW 03 terhadap segmen A2 di lapangan, tentukan titik kamera di ruang publik, dan ukur C1–C9 per segmen.
+
+---
+
+### 2026-11-26 · Sesi 39 — Pelajari proposal, kandidat, dan kriteria CCTV
+
+**Konteks** — Pengguna meminta bahan belajar untuk memahami paper, justifikasi pemilihan A1–A5, dan definisi C1–C9.
+
+**Keputusan** — Gunakan naskah UTS sebagai rujukan utama, Tabel VI untuk tipologi kandidat, dan Tabel VII untuk definisi kriteria. Jelaskan jenis bukti yang tersedia dan status survei dari dokumentasi data. Gunakan preset `naskah_uts` saat memberi contoh hasil numerik paper.
+
+**File** — Rujukan `dss_revisi_markdown/dss_revisi.md`, `dss_revisi_markdown/assets/tabel_6_7.png`, `06-paper-hasil/draft-paper-hasil.md`, dan dokumentasi data serta survei di `08-docs/`. Catatan sesi ditulis di checkout salinan karena mount asal baca-saja.
+
+**Verifikasi** — Cocokkan tabel kandidat dan satuan terhadap naskah UTS. Konfirmasi pemisahan C9 dan RAB dari perhitungan TOPSIS pada mesin aplikasi.
+
+**Open items** — Bukti lapangan pemilihan lokasi dan nilai per segmen masih perlu diverifikasi. Pembahasan dataset dummy dan implementasi algoritma menyusul sesuai urutan pengguna.
+
+---
+
+### 2026-11-26 · Sesi 38 — Alasan prioritas, perbandingan, dan ringkasan keputusan
+
+**Konteks** — Pengguna meminta implementasi lima peningkatan webapp. Checkout asal masih baca-saja, sehingga pekerjaan dilanjutkan di salinan Git yang sinkron dengan `main`.
+
+**Keputusan** — Tampilkan nilai kriteria, bobot AHP, jarak ideal, dan alasan alokasi titik terpilih dari hasil mesin yang sama. Bandingkan preset acuan dengan skenario aktif pada `/perbandingan`, dengan plafon uji yang hanya berlaku di layar itu. Catat sumber dan waktu input manual atau impor CSV di skenario, serta tampilkan daftar cek survei dan status estimasi. Siapkan ringkasan keputusan melalui dialog cetak browser dan rapikan tampilan Dashboard dan Hasil untuk ponsel.
+
+**File** — Halaman Dashboard, Hasil, Data Kriteria, dan Perbandingan. Komponen rincian segmen, sumber data, dan laporan; store skenario; tipe hasil mesin; stylesheet cetak; README dan suite browser.
+
+**Verifikasi** — `npm run verify`, sembilan uji `test:workflow`, `test:ui`, `test:scenario`, `test:bugs`, `test:export`, audit otomatis `test:a11y` desktop dan ponsel, serta verifikasi algoritma luring lulus. Ringkasan PDF A4 satu halaman diperiksa pada plafon bawaan, plafon Rp8 juta dengan lima fase, dan plafon Rp6 juta dengan pengecualian. Uji paritas mengonfirmasi angka kanonik tetap sama.
+
+**Open items** — Verifikasi rilis di domain Vercel, sinkronkan checkout asal saat mount bisa ditulis, dan lengkapi validasi lapangan.
+
+---
+
+### 2026-11-26 · Sesi 37 — Perbaiki GIS, fase anggaran, dan impor kriteria
+
+**Konteks** — Pengguna meminta perbaikan tiga temuan pada webapp tayang. Mount checkout asal baca-saja, sehingga perubahan dibuat di salinan Git yang dapat ditulis.
+
+**Keputusan** — Muat stylesheet Leaflet dari layout Next.js. Gunakan satu ringkasan untuk menampilkan seluruh hasil fase dan alasan pengecualian di Dashboard serta Hasil. Atur plafon di dekat ringkasan dan hitung ulang saat input berubah. Simpan perubahan kriteria sebagai skenario browser. Validasi CSV dan tampilkan pratinjau sebelum menerapkan nilai ke ID segmen yang sudah ada.
+
+**File** — Layout dan tiga halaman di `07-webapp/app/`, komponen ringkasan dan impor, parser CSV, store skenario, uji browser, README webapp, dan perbaikan kutip pada dua label sumber di CSV acuan.
+
+**Verifikasi** — Empat uji regresi mereproduksi masalah pada versi tayang sebelum perbaikan, lalu lulus pada build produksi lokal. `npm run verify`, `test:ui`, `test:scenario`, `test:bugs`, `test:export`, `test:a11y`, dan `node 05-aplikasi/test-algoritma.mjs` lulus. CSV acuan terbaca sebagai lima baris oleh parser impor. Nilai numerik kanonik tetap sesuai uji paritas.
+
+**Open items** — Verifikasi commit yang dideploy pada domain Vercel dan sinkronkan checkout asal saat mount bisa ditulis.
+
+---
+
+### 2026-11-25 · Sesi 36 — Tinjau webapp yang tayang
+
+**Konteks** — Meninjau lima layar SiPrioCCTV di `https://siprio-cctv.vercel.app/` untuk menyusun prioritas perbaikan.
+
+**Keputusan** — Prioritaskan peta GIS, konsistensi ringkasan alokasi, dan kejelasan penyimpanan. Setelah itu, rapikan hierarki dashboard ponsel, keterbacaan tabel, penanda preset, dan status bukti data.
+
+**File** — `PROGRESS.md`.
+
+**Verifikasi** — Tinjauan Chromium pada 1440, 768, dan 390 px. Pada situs tayang, tile OSM termuat tetapi tile dan marker berposisi `static`, sehingga peta terlihat terpotong. Plafon Rp8 juta menghasilkan lima fase di tabel dan hanya tiga di ringkasan. `Impor CSV` membuka dialog teks tanpa pemilih berkas, dan perubahan nilai dalam preset kembali ke nilai awal setelah muat ulang meski UI menampilkan pesan tersimpan. Di ponsel, tabel Hasil perlu digeser untuk membaca fase dan biaya.
+
+**Open items** — Rekomendasi disampaikan untuk diprioritaskan sebelum implementasi.
+
+---
+
+### 2026-11-25 · Sesi 35 — Orientasi repositori SiPrioCCTV
+
+**Konteks** — Membaca naskah UTS, paper hasil, dokumentasi data, dan struktur kedua aplikasi untuk memahami status proyek saat ini.
+
+**Keputusan** — Gunakan `dss_revisi_markdown/dss_revisi.md` sebagai acuan model dan hasil numerik. Paper hasil membahas aplikasi luring. Webapp memakai preset `ilustratif` secara bawaan dan menyediakan `naskah_uts` untuk mereproduksi hasil paper. Di webapp, C9 di bawah ambang menunda alokasi ke Fase 2+ pada `ilustratif` dan mengecualikan segmen dari alokasi pada `naskah_uts`.
+
+**File** — `PROGRESS.md`.
+
+**Verifikasi** — `node 05-aplikasi/test-algoritma.mjs` dan `npm run verify` di `07-webapp/` lulus. `pdfinfo` menunjukkan PDF paper hasil 6 halaman dan PDF paper proposal 8 halaman. `main` cocok dengan referensi lokal `origin/main` saat diperiksa. Store webapp membaca preset dari JSON lokal dan menyimpan skenario di `localStorage`.
+
+**Open items** — Validasi data per segmen melalui survei lapangan. Tabel status lama dan beberapa dokumen masih menyebut peta 3D atau PDF hasil 5 halaman. Integrasi Supabase ke alur webapp dan deploy Vercel tetap opsional.
+
+---
 
 ### 2026-11-24 · Sesi 34 — P1–P7: status bukti kamera + Skenario Saya (tambah titik)
 

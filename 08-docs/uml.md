@@ -1,6 +1,6 @@
 # Diagram UML — Sistem Pendukung Keputusan SiPrioCCTV Jatinangor
 
-Dokumen ini memodelkan arsitektur, use case, alur aktivitas, dan interaksi komponen pada aplikasi **SiPrioCCTV Jatinangor** (berbasis **Next.js 16 + Three.js + Supabase** pada `07-webapp/` serta prototipe mandiri pada `05-aplikasi/`).
+Dokumen ini memodelkan arsitektur, use case, alur aktivitas, dan interaksi komponen pada aplikasi **SiPrioCCTV Jatinangor** (berbasis **Next.js 16 + Leaflet/OpenStreetMap + Supabase** pada `07-webapp/` serta prototipe mandiri pada `05-aplikasi/`).
 
 ---
 
@@ -21,7 +21,7 @@ flowchart LR
         uc_kriteria["Melihat & Mengubah Matriks Kriteria (C1-C8, C9, Biaya)"]
         uc_ahp_view["Melihat Matriks AHP, CR, dan Bobot Global"]
         uc_ahp_quiz["Mengisi Kuesioner Slider Perbandingan Saaty"]
-        uc_map_3d["Eksplorasi Peta 3D (Three.js) & Layer Spasial"]
+        uc_map_gis["Eksplorasi Peta GIS (Leaflet/OSM) & Layer Spasial"]
         uc_topsis["Melihat Peringkat TOPSIS & Jarak Ideal"]
         uc_alloc["Mengatur Plafon Anggaran & Alokasi Bertahap"]
         uc_sens["Menjalankan Uji Sensitivitas OAT +-20%"]
@@ -32,7 +32,7 @@ flowchart LR
     admin --> uc_switch
     admin --> uc_kriteria
     admin --> uc_ahp_view
-    admin --> uc_map_3d
+    admin --> uc_map_gis
     admin --> uc_topsis
     admin --> uc_alloc
     admin --> uc_sens
@@ -41,7 +41,7 @@ flowchart LR
 
     expert --> uc_ahp_quiz
     expert --> uc_ahp_view
-    expert --> uc_map_3d
+    expert --> uc_map_gis
 ```
 
 ---
@@ -58,12 +58,12 @@ flowchart TD
         PageAHP["app/ahp/page.tsx (Pembobotan AHP)"]
         PageHasil["app/hasil/page.tsx (Hasil TOPSIS & Anggaran)"]
         PageSens["app/sensitivitas/page.tsx (Uji Sensitivitas)"]
-        Sidebar["components/Sidebar.tsx (Navigasi & Role)"]
+        SiteHeader["components/SiteHeader.tsx (Navigasi, Preset & Role)"]
         NumberCell["components/NumberCell.tsx (Safe Number Input)"]
     end
 
     subgraph L2["2. Lapis Visualisasi Spasial"]
-        Map3D["components/map/PriorityMap3D.tsx (Three.js WebGL)"]
+        MapGIS["components/map/PriorityMapGIS.tsx (Leaflet + OpenStreetMap)"]
         Map2D["components/map/PriorityMap2D.tsx (SVG 2D Fallback)"]
         MapMode["components/map/MapModeToggle.tsx (Layer Toggle)"]
     end
@@ -134,7 +134,7 @@ flowchart TD
     NextPhase["Buat Fase Anggaran Berikutnya dan Alokasikan"]
     
     RunSens["Jalankan Simulasi Sensitivitas OAT +-20% (16 Skenario)"]
-    RenderUI["Render 5 Layar, Peta 3D Three.js, dan Tabel Hasil"]
+    RenderUI["Render 6 Layar, Peta GIS Leaflet, dan Tabel Hasil"]
     ExportCheck{"Pengguna Meminta Ekspor?"}
     GenerateCSV["Generate & Unduh Berkas CSV"]
     End(["Selesai"])
@@ -173,7 +173,7 @@ sequenceDiagram
     participant UI as Antarmuka (Page / Form / NumberCell)
     participant Store as State Store (lib/store.tsx)
     participant Engine as Engine Evaluator (lib/engine)
-    participant Map3D as Canvas 3D (PriorityMap3D)
+    participant MapGIS as Peta GIS (PriorityMapGIS)
     participant Repo as Supabase Repository
     participant Storage as Supabase Cloud / Local JSON
 
@@ -187,8 +187,8 @@ sequenceDiagram
     Engine->>Engine: 5. Simulasi 16 Skenario Sensitivitas OAT
     Engine-->>Store: Kembalikan EvaluationResult Lengkap
     Store-->>UI: Perbarui State Global (KPI, Tabel TOPSIS, Alokasi Fase)
-    Store->>Map3D: Perbarui Tinggi Pilar Spasial (propto CC) & Warna Status
-    Map3D-->>User: Tampilan 3D Diperbarui secara Halus (60 FPS)
+    Store->>MapGIS: Perbarui Marker Spasial (warna urgensi/C9/C7) & Buffer
+    MapGIS-->>User: Peta, Legenda, dan Panel Segmen Diperbarui
 
     opt Simpan Perubahan ke Database
         User->>UI: Klik "Simpan Perubahan"
@@ -210,7 +210,7 @@ sequenceDiagram
 | TOPSIS Vector Normalization | `07-webapp/lib/engine/topsis.ts` | `07-webapp/scripts/parity.mts` |
 | Alokasi Fase & Filter $C_9$ | `07-webapp/lib/engine/allocation.ts` | `07-webapp/scripts/parity.mts` |
 | Uji Sensitivitas OAT $\pm 20\%$ | `07-webapp/lib/engine/sensitivity.ts` | `07-webapp/scripts/parity.mts` |
-| Peta Spasial 3D WebGL | `07-webapp/components/map/PriorityMap3D.tsx` | `07-webapp/scripts/ui-check.mjs` |
+| Peta GIS Leaflet/OSM | `07-webapp/components/map/PriorityMapGIS.tsx` | `07-webapp/scripts/ui-workflow.mjs`, `ui-check.mjs` |
 | Fallback Peta 2D SVG | `07-webapp/components/map/PriorityMap2D.tsx` | `07-webapp/scripts/ui-check.mjs` |
 | Proteksi Input Angka | `07-webapp/components/NumberCell.tsx` | `07-webapp/scripts/ui-bugs.mjs` |
 | Ekspor CSV Deterministiik | `07-webapp/lib/format.ts` | `07-webapp/scripts/ui-export.mjs` |

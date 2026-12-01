@@ -1,7 +1,17 @@
 "use client";
 
+import { ResultsNav } from "../../components/ResultsNav";
+
 import React from "react";
+import { AllocationSummary } from "../../components/AllocationSummary";
+import { DecisionReport } from "../../components/DecisionReport";
+import { SegmentDecision } from "../../components/SegmentDecision";
+import { download, encodeCsv, fmt, formatPhase, presetLabel } from "../../lib/format";
+import { NumberCell } from "../../components/NumberCell";
 import { useDSS } from "../../lib/store";
+import { rankColor } from "../../lib/palette";
+import { buildTopsisTrace } from "../../lib/engine/index";
+import { TopsisTraceDetails } from "../../components/TopsisTraceDetails";
 
 export default function HasilPage() {
   const {
@@ -11,9 +21,11 @@ export default function HasilPage() {
     setPlafonPerFase,
     c9MinFase1,
     setC9MinFase1,
+    setSelectedAltId,
+    scenario,
   } = useDSS();
 
-  const plafonJt = plafonPerFase / 1_000_000;
+  const c9Label = dataset.id === "naskah_uts" ? "Skor C9 minimum untuk alokasi" : "Skor C9 minimum untuk Fase 1";
 
   // CSV download function
   const handleDownloadCSV = () => {
@@ -45,8 +57,8 @@ export default function HasilPage() {
       return [
         rank,
         alt.id,
-        `"${alt.nama_segmen}"`,
-        `"${alt.desa}"`,
+        alt.nama_segmen,
+        alt.desa,
         dp.toFixed(4),
         dm.toFixed(4),
         cc.toFixed(6),
@@ -54,85 +66,126 @@ export default function HasilPage() {
         val.biaya_rp,
         ccPerJuta.toFixed(4),
         alloc?.fase ?? "Tidak Dialokasikan",
-        `"${alloc?.keterangan ?? ""}"`,
-      ].join(",");
+        alloc?.keterangan ?? "",
+      ];
     });
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Hasil_DSS_CCTV_Jatinangor_${dataset.id}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    download(`Hasil_DSS_CCTV_Jatinangor_${dataset.id}.csv`, encodeCsv([headers, ...rows]));
   };
 
-  const getRankBadgeClass = (rank: number) => {
-    switch (rank) {
-      case 1: return "bg-[#A8231A] text-white";
-      case 2: return "bg-[#B45309] text-white";
-      case 3: return "bg-[#8A6A00] text-white";
-      case 4: return "bg-[#2F6F8F] text-white";
-      default: return "bg-[#55625F] text-white";
-    }
-  };
+  const phaseChipClass = (fase: number | null | undefined) =>
+    fase === 1 ? "chip chip-fase-1" : fase === 2 ? "chip chip-fase-2" : fase ? "chip chip-fase-3" : "chip chip-neutral";
 
-  const getRankBarClass = (rank: number) => {
-    switch (rank) {
-      case 1: return "bg-[#A8231A]";
-      case 2: return "bg-[#B45309]";
-      case 3: return "bg-[#8A6A00]";
-      case 4: return "bg-[#2F6F8F]";
-      default: return "bg-[#55625F]";
-    }
-  };
-
-  // Warning for alternatives deferred due to low C9
-  const lowC9Item = result.allocation.items.find((i) => i.skor_c9 < c9MinFase1);
+  const traceMatrix = dataset.alternatives.map((alternative) =>
+    result.topsisCriterionCodes.map((code) => dataset.values[alternative.id]?.kriteria[code] ?? 0)
+  );
+  const traceLabels = Object.fromEntries(dataset.criteria.map((criterion) => [criterion.kode, criterion.nama]));
 
   return (
-    <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-bold text-[#14201F] tracking-tight">
-            Hasil TOPSIS & Alokasi Anggaran
-          </h1>
-          <p className="text-xs sm:text-sm text-[#55625F] mt-0.5">
-            Urgensi diperingkat dulu, lalu kelayakan C9 dan plafon anggaran membagi pemasangan ke dalam fase.
-          </p>
+    <div className="decision-page frame pb-14">
+      <ResultsNav />
+      <header className="border-b border-line pb-6 pt-8 sm:pt-10">
+        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+          <div className="max-w-2xl">
+            <h1 className="display-2">Hasil TOPSIS &amp; Alokasi Anggaran</h1>
+            <p className="mt-3 text-sm text-ink-soft">[SIMULASI] · {scenario && "Skenario Saya · "}{presetLabel(dataset.id)}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="button" onClick={handleDownloadCSV} className="btn btn-quiet">
+              Unduh hasil (CSV)
+            </button>
+            <button type="button" onClick={() => window.print()} className="btn btn-primary">
+              Cetak / simpan PDF
+            </button>
+          </div>
         </div>
-        <button
-          onClick={handleDownloadCSV}
-          className="px-4 py-2 text-xs font-semibold text-[#14201F] bg-white hover:bg-[#F3F5F4] border border-[#DDE3E1] rounded-lg shadow-2xs transition-colors cursor-pointer w-full sm:w-auto"
-        >
-          Unduh hasil (CSV)
-        </button>
+      </header>
+
+      <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,21rem)]">
+        <AllocationSummary allocation={result.allocation} title="Alokasi bertahap" />
+
+        <section className="space-y-5 border border-line bg-ground p-4 sm:p-6">
+          <div>
+            <h2 className="headline text-ink">Atur anggaran</h2>
+          </div>
+
+          <div>
+            <label htmlFor="plafon-input" className="mb-1 block text-[11px] font-medium text-ink-soft">
+              Plafon per fase (Rp)
+            </label>
+            <NumberCell
+              id="plafon-input"
+              label="Plafon per fase dalam Rupiah"
+              min={0}
+              max={Number.MAX_SAFE_INTEGER}
+              value={plafonPerFase}
+              onCommit={(value) => setPlafonPerFase(Math.round(value))}
+              className="tnum"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="c9min-input" className="mb-1 block text-[11px] font-medium text-ink-soft">
+              {c9Label}
+            </label>
+            <NumberCell
+              id="c9min-input"
+              label={c9Label}
+              min={1}
+              max={5}
+              value={c9MinFase1}
+              onCommit={(value) => setC9MinFase1(Math.round(value))}
+              className="tnum"
+            />
+          </div>
+
+        </section>
       </div>
 
-      {/* Main Table: TOPSIS Rankings and Distances */}
-      <div className="bg-white p-4 sm:p-6 rounded-2xl border border-[#DDE3E1] shadow-xs space-y-4">
-        <h2 className="font-bold text-sm sm:text-base text-[#14201F]">
-          Peringkat urgensi dan jarak ke solusi ideal
-        </h2>
+      {/* Peringkat */}
+      <section className="mt-5 border border-line bg-ground p-4 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+          <h2 className="headline text-ink">Peringkat urgensi dan jarak ke solusi ideal</h2>
+        </div>
 
-        <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Tabel Hasil TOPSIS">
-          <table className="w-full min-w-[700px] text-xs text-left border-collapse">
+        <ol aria-label="Ringkasan peringkat TOPSIS" className="mt-3 divide-y divide-line md:hidden">
+          {result.allocation.items.map((item) => {
+            const index = dataset.alternatives.findIndex((alt) => alt.id === item.alternatif_id);
+            return (
+              <li key={item.alternatif_id} className="space-y-2 py-3 first:pt-2">
+                <a
+                  href="#alasan-prioritas"
+                  aria-label={"Jelaskan " + item.alternatif_id}
+                  onClick={() => setSelectedAltId(item.alternatif_id)}
+                  className="inline-block text-[13px] font-semibold text-ink hover:text-primary hover:underline"
+                >
+                  {item.ranking}. {item.alternatif_id} · {item.nama_segmen}
+                </a>
+                <p className="text-[12px] text-ink-soft">
+                  <strong className="data-score">CC {fmt(item.cc)}</strong> · {formatPhase(item.fase)} · Rp{fmt(item.biaya_rp / 1e6, 1)} jt
+                </p>
+                  <TopsisTraceDetails trace={buildTopsisTrace(traceMatrix, result.ahp.weights, index, result.topsisCriterionCodes)} codes={result.topsisCriterionCodes} labels={traceLabels} weights={result.ahp.weights} />
+              </li>
+            );
+          })}
+        </ol>
+
+        <div className="mt-4 hidden overflow-x-auto border border-line md:block" tabIndex={0} role="region" aria-label="Tabel Hasil TOPSIS">
+          <table className="data-table w-full min-w-[760px] border-collapse text-left">
             <thead>
-              <tr className="bg-[#EEF2F1] text-[#3D4A47] font-semibold border-b border-[#DDE3E1]">
-                <th className="p-3 w-10 text-center">#</th>
-                <th className="p-3">Segmen</th>
-                <th className="p-3 text-right">D⁺</th>
-                <th className="p-3 text-right">D⁻</th>
-                <th className="p-3 w-48">Closeness (CC)</th>
-                <th className="p-3 text-center">C9</th>
-                <th className="p-3 text-right">Biaya (Rp Jt)</th>
-                <th className="p-3 text-right">CC per Rp jt</th>
-                <th className="p-3 text-center">Fase</th>
+              <tr>
+                <th className="w-10 p-3 text-center font-semibold">#</th>
+                <th className="p-3 font-semibold">Segmen</th>
+                <th className="p-3 text-right font-semibold">D⁺</th>
+                <th className="p-3 text-right font-semibold">D⁻</th>
+                <th className="w-48 p-3 font-semibold">Closeness (CC)</th>
+                <th className="p-3 text-center font-semibold">C9</th>
+                <th className="p-3 text-right font-semibold">Biaya (Rp Jt)</th>
+                <th className="p-3 text-right font-semibold">CC per Rp jt</th>
+                <th className="p-3 text-center font-semibold">Fase</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EEF2F1]">
+            <tbody>
               {result.topsis.sortedIndices.map((origIdx, rankIdx) => {
                 const alt = dataset.alternatives[origIdx];
                 const rank = rankIdx + 1;
@@ -144,49 +197,45 @@ export default function HasilPage() {
                 const isC9Low = val.c9 < c9MinFase1;
 
                 return (
-                  <tr key={alt.id} className="hover:bg-[#F8FAF9]">
+                  <tr key={alt.id} className="border-t border-line hover:bg-sunken/60">
                     <td className="p-3 text-center">
-                      <span className={`w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] font-bold ${getRankBadgeClass(rank)}`}>
+                      <span
+                        className="inline-flex h-5 w-5 items-center justify-center text-[10px] font-semibold text-white"
+                        style={{ background: rankColor(rank) }}
+                      >
                         {rank}
                       </span>
                     </td>
-                    <td className="p-3 font-semibold text-[#14201F]">
-                      <span className="font-bold">{alt.id}</span> {alt.nama_segmen}
+                    <td className="p-3 font-semibold text-ink">
+                      <a
+                        href="#alasan-prioritas"
+                        aria-label={"Jelaskan " + alt.id}
+                        onClick={() => setSelectedAltId(alt.id)}
+                        className="text-ink hover:text-primary hover:underline"
+                      >
+                        {alt.id} {alt.nama_segmen}
+                      </a>
+                      <TopsisTraceDetails trace={buildTopsisTrace(traceMatrix, result.ahp.weights, origIdx, result.topsisCriterionCodes)} codes={result.topsisCriterionCodes} labels={traceLabels} weights={result.ahp.weights} />
                     </td>
-                    <td className="p-3 text-right font-mono text-[#55625F]">{dp.toFixed(4).replace(".", ",")}</td>
-                    <td className="p-3 text-right font-mono text-[#55625F]">{dm.toFixed(4).replace(".", ",")}</td>
-                    <td className="p-3">
+                    <td className="p-3 text-right tabular-nums text-ink-soft">{fmt(dp)}</td>
+                    <td className="p-3 text-right tabular-nums text-ink-soft">{fmt(dm)}</td>
+                    <td className="data-score p-3">
                       <div className="flex items-center gap-2">
-                        <div className="flex-1 bg-[#EEF2F1] h-2 rounded-full overflow-hidden">
-                          <div
-                            className={`h-full rounded-full ${getRankBarClass(rank)}`}
-                            style={{ width: `${Math.round(cc * 100)}%` }}
-                          />
+                        <div className="bar h-1.5 flex-1">
+                          <span style={{ width: `${Math.round(cc * 100)}%`, background: rankColor(rank) }} />
                         </div>
-                        <span className="font-mono font-bold text-[#14201F] w-12 text-right">
-                          {cc.toFixed(4).replace(".", ",")}
-                        </span>
+                        <span className="w-14 text-right">{fmt(cc)}</span>
                       </div>
                     </td>
-                    <td className={`p-3 text-center font-bold ${isC9Low ? "text-[#A8231A]" : "text-[#14201F]"}`}>
+                    <td className={`p-3 text-center font-semibold tabular-nums ${isC9Low ? "text-danger" : "text-ink"}`}>
                       {val.c9}
                     </td>
-                    <td className="p-3 text-right font-mono">{(val.biaya_rp / 1e6).toFixed(1).replace(".", ",")}</td>
-                    <td className="p-3 text-right font-mono text-[#55625F]">
+                    <td className="p-3 text-right tabular-nums text-ink">{(val.biaya_rp / 1e6).toFixed(1).replace(".", ",")}</td>
+                    <td className="p-3 text-right tabular-nums text-ink-soft">
                       {(alloc?.cc_per_juta_rp ?? 0).toFixed(4).replace(".", ",")}
                     </td>
                     <td className="p-3 text-center">
-                      <span
-                        className={`px-2.5 py-1 rounded text-[10px] font-bold ${
-                          alloc?.fase === 1
-                            ? "bg-[#FBE4E1] text-[#A8231A]"
-                            : alloc?.fase === 2
-                            ? "bg-[#FFF1D6] text-[#8A6A00]"
-                            : alloc?.fase === 3
-                            ? "bg-[#E3ECEF] text-[#2F6F8F]"
-                            : "bg-[#EEF2F1] text-[#55625F]"
-                        }`}
-                      >
+                      <span className={phaseChipClass(alloc?.fase)}>
                         {alloc?.fase ? `Fase ${alloc.fase}` : "Tidak Dialokasikan"}
                       </span>
                     </td>
@@ -197,146 +246,22 @@ export default function HasilPage() {
           </table>
         </div>
 
-        <p className="text-[11px] text-[#55625F] italic pt-1">
-          CC mendekati 1 berarti segmen makin dekat ke solusi ideal (paling mendesak). Skor C9 rendah ditandai merah karena butuh survei tiang, listrik, dan jaringan sebelum dipasang.
+        <p className="mt-3 text-[11px] leading-relaxed text-ink-soft">
+          CC mendekati 1 berarti segmen makin dekat ke solusi ideal (paling mendesak). Skor C9 rendah
+          ditandai merah karena butuh survei tiang, listrik, dan jaringan sebelum dipasang.
         </p>
+      </section>
+
+      <div className="mt-5 space-y-5">
+        <SegmentDecision />
       </div>
 
-      {/* Bottom Grid: Phased Allocation & Budget Controls */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-        {/* Left: Phased Allocation Cards */}
-        <div className="lg:col-span-7 bg-white p-4 sm:p-6 rounded-2xl border border-[#DDE3E1] shadow-xs space-y-4">
-          <h2 className="font-bold text-sm sm:text-base text-[#14201F]">
-            Alokasi bertahap (plafon Rp{plafonJt.toFixed(1).replace(".", ",")} jt per fase)
-          </h2>
-
-          <div className="space-y-4">
-            {/* Phase 1 */}
-            <div className="p-4 rounded-xl border border-[#F5C2BC] bg-[#FDF5F4] space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-[#A8231A]">FASE 1 · SEGERA</span>
-                <span className="text-[#55625F]">
-                  Rp{((result.allocation.subtotals[1] ?? 0) / 1e6).toFixed(1).replace(".", ",")} jt dari Rp{plafonJt.toFixed(1).replace(".", ",")} jt
-                </span>
-              </div>
-              <div className="w-full bg-[#E5E9E8] h-2 rounded-full overflow-hidden">
-                <div
-                  className="bg-[#A8231A] h-full rounded-full"
-                  style={{ width: `${Math.min(100, (((result.allocation.subtotals[1] ?? 0) / plafonPerFase) * 100))}%` }}
-                />
-              </div>
-              <p className="text-xs text-[#14201F] font-medium pt-1">
-                {result.allocation.items
-                  .filter((i) => i.fase === 1)
-                  .map((i) => `${i.alternatif_id} ${i.nama_segmen} · Rp${(i.biaya_rp / 1e6).toFixed(1)} jt`)
-                  .join("   ")}
-              </p>
-            </div>
-
-            {/* Phase 2 */}
-            <div className="p-4 rounded-xl border border-[#F5DEB3] bg-[#FFFBF0] space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-[#8A6A00]">FASE 2</span>
-                <span className="text-[#55625F]">
-                  Rp{((result.allocation.subtotals[2] ?? 0) / 1e6).toFixed(1).replace(".", ",")} jt dari Rp{plafonJt.toFixed(1).replace(".", ",")} jt
-                </span>
-              </div>
-              <div className="w-full bg-[#E5E9E8] h-2 rounded-full overflow-hidden">
-                <div
-                  className="bg-[#B45309] h-full rounded-full"
-                  style={{ width: `${Math.min(100, (((result.allocation.subtotals[2] ?? 0) / plafonPerFase) * 100))}%` }}
-                />
-              </div>
-              <p className="text-xs text-[#14201F] font-medium pt-1">
-                {result.allocation.items
-                  .filter((i) => i.fase === 2)
-                  .map((i) => `${i.alternatif_id} ${i.nama_segmen} · Rp${(i.biaya_rp / 1e6).toFixed(1)} jt`)
-                  .join("   ")}
-              </p>
-            </div>
-
-            {/* Phase 3 */}
-            <div className="p-4 rounded-xl border border-[#C5D7DC] bg-[#F5F8F9] space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold">
-                <span className="text-[#2F6F8F]">FASE 3</span>
-                <span className="text-[#55625F]">
-                  Rp{((result.allocation.subtotals[3] ?? 0) / 1e6).toFixed(1).replace(".", ",")} jt dari Rp{plafonJt.toFixed(1).replace(".", ",")} jt
-                </span>
-              </div>
-              <div className="w-full bg-[#E5E9E8] h-2 rounded-full overflow-hidden">
-                <div
-                  className="bg-[#2F6F8F] h-full rounded-full"
-                  style={{ width: `${Math.min(100, (((result.allocation.subtotals[3] ?? 0) / plafonPerFase) * 100))}%` }}
-                />
-              </div>
-              <p className="text-xs text-[#14201F] font-medium pt-1">
-                {result.allocation.items
-                  .filter((i) => i.fase === 3)
-                  .map((i) => `${i.alternatif_id} ${i.nama_segmen} · Rp${(i.biaya_rp / 1e6).toFixed(1)} jt`)
-                  .join("   ")}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Right: Budget Settings */}
-        <div className="lg:col-span-5 bg-white p-4 sm:p-6 rounded-2xl border border-[#DDE3E1] shadow-xs space-y-4">
-          <h2 className="font-bold text-sm sm:text-base text-[#14201F]">Atur anggaran</h2>
-
-          <div className="space-y-4">
-            <div>
-              <label htmlFor="plafon-input" className="text-xs font-medium text-[#55625F] block mb-1">
-                Plafon per fase (Rp)
-              </label>
-              <input
-                id="plafon-input"
-                type="number"
-                step="500000"
-                value={plafonPerFase}
-                onChange={(e) => setPlafonPerFase(Number(e.target.value))}
-                aria-label="Plafon per fase dalam Rupiah"
-                className="w-full p-2.5 bg-[#F8FAF9] border border-[#DDE3E1] rounded-lg text-xs font-mono text-[#14201F] focus:outline-none focus:ring-1 focus:ring-[#0E6B66]"
-              />
-            </div>
-
-            <div>
-              <label htmlFor="c9min-input" className="text-xs font-medium text-[#55625F] block mb-1">
-                Skor C9 minimum untuk Fase 1
-              </label>
-              <input
-                id="c9min-input"
-                type="number"
-                step="1"
-                min="1"
-                max="5"
-                value={c9MinFase1}
-                onChange={(e) => setC9MinFase1(Number(e.target.value))}
-                aria-label="Skor C9 minimum untuk Fase 1"
-                className="w-full p-2.5 bg-[#F8FAF9] border border-[#DDE3E1] rounded-lg text-xs font-mono text-[#14201F] focus:outline-none focus:ring-1 focus:ring-[#0E6B66]"
-              />
-            </div>
-
-            {/* Warning Callout */}
-            {lowC9Item && (
-              <div className="p-3.5 bg-[#FFF1D6] text-[#7A4300] rounded-xl border border-[#F5DEB3] text-xs space-y-1">
-                <p className="font-bold">
-                  Perhatian: {lowC9Item.alternatif_id} peringkat {lowC9Item.ranking}, tetapi C9 = {lowC9Item.skor_c9}
-                </p>
-                <p className="text-[11px] leading-relaxed">
-                  Pastikan tiang, listrik, dan sinyal tersedia sebelum menjadwalkan Fase 2.
-                </p>
-              </div>
-            )}
-
-            <button
-              onClick={() => {}}
-              className="w-full py-2.5 px-4 bg-[#0E6B66] hover:bg-[#0B5652] text-white text-xs font-semibold rounded-lg shadow-sm transition-colors cursor-pointer"
-            >
-              Hitung ulang alokasi
-            </button>
-          </div>
-        </div>
-      </div>
+      <DecisionReport
+        allocation={result.allocation}
+        preset={dataset.id}
+        scenario={Boolean(scenario)}
+        c9Minimum={c9MinFase1}
+      />
     </div>
   );
 }

@@ -20,8 +20,11 @@ import {
   sensitivity,
   evaluate,
   initialState,
+  buildTopsisTrace,
 } from "../lib/engine.ts";
 import { compact, fmt, parseNumber, pct } from "../lib/format.ts";
+import { compareAllocationItems, summarizeSensitivity } from "../lib/insights.ts";
+import { solveSensitivity } from "../lib/engine/sensitivity.ts";
 
 let fail = 0;
 const near = (a: number, b: number, eps = 5e-4) => Math.abs(a - b) < eps;
@@ -54,6 +57,30 @@ expectedCC.forEach((e, i) => chk(`CC_${resmi.alts[i].code}`, Number(CC[i].toFixe
 
 const order = CC.map((_, i) => i).sort((a, b) => CC[b] - CC[a]);
 chk("urutan prioritas", order.map((i) => resmi.alts[i].code).join(">"), "A3>A1>A4>A2>A5");
+
+console.log("\n=== 3a. Trace TOPSIS ===");
+const topsisTrace = buildTopsisTrace(resmi.X, w, 0);
+chk("trace memiliki 8 kriteria", topsisTrace.normalized.length, 8);
+chk("trace D+ finite", Number.isFinite(topsisTrace.distancePositive), true);
+chk("trace D- finite", Number.isFinite(topsisTrace.distanceNegative), true);
+chk("trace CC A1 cocok", Number(topsisTrace.closenessCoefficient.toFixed(4)), expectedCC[0], 1e-4);
+
+console.log("\n=== 3b. Insight perbandingan dan sensitivitas ===");
+const comparisonInsight = compareAllocationItems(
+  [{ alternatif_id: "A1", nama_segmen: "A1", ranking: 2, cc: 0.5, skor_c9: 4, biaya_rp: 6_000_000, fase: 1, keterangan: "", cc_per_juta_rp: 0 }],
+  [{ alternatif_id: "A1", nama_segmen: "A1", ranking: 1, cc: 0.7, skor_c9: 4, biaya_rp: 7_000_000, fase: 2, keterangan: "", cc_per_juta_rp: 0 }],
+);
+chk("delta ranking A1", comparisonInsight[0].rankDelta, 1);
+chk("delta CC A1", Number(comparisonInsight[0].ccDelta.toFixed(1)), 0.2);
+chk("delta fase A1", comparisonInsight[0].phaseChanged, true);
+const sensitivityInsight = summarizeSensitivity(solveSensitivity(
+  resmi.X,
+  Object.fromEntries(CRITERIA.map((criterion, index) => [criterion.code, w[index] ?? 0])),
+  CRITERIA.map((criterion) => criterion.code),
+  resmi.alts.map((alt) => alt.code),
+));
+chk("insight rank 1 stabil", sensitivityInsight.rank1Stable, true);
+chk("insight reversal count", sensitivityInsight.reversalCount, 2);
 
 console.log("\n=== 4. Filter C9 dan alokasi fase ===");
 const flags = feasibleFlags(resmi.C9);

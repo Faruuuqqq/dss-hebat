@@ -158,14 +158,14 @@ Aplikasi modern dibangun di direktori `07-webapp/` menggunakan prinsip *clean ar
 ┌────────────────────────────────────────────────────────────────────────┐
 │                   LAPIS 1: PRESENTASI (UI SHELL)                       │
 │  Next.js 16 (App Router) + React 19 + Tailwind CSS 4                   │
-│  5 Layar: / (Dashboard), /kriteria, /ahp, /hasil, /sensitivitas        │
-│  Komponen Aman: NumberCell.tsx (Anti-blur bug), Sidebar, Badges        │
+│  6 Layar: /, /kriteria, /ahp, /hasil, /perbandingan, /sensitivitas     │
+│  Komponen: NumberCell, SiteHeader, ChapterNav, Badges                  │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
 ┌───────────────────────────────────▼────────────────────────────────────┐
 │              LAPIS 2: VISUALISASI SPASIAL INTERAKTIF                   │
-│  Three.js WebGL (PriorityMap3D.tsx): Pilar tinggi ∝ CC, Raycasting     │
-│  Fallback Ringan (PriorityMap2D.tsx): SVG Render tanpa WebGL           │
+│  Leaflet/OSM (PriorityMapGIS.tsx): Marker CC, C9, C7 + buffer 75 m     │
+│  Fallback (PriorityMap2D.tsx): SVG 2D + panel pemilih tampilan         │
 │  Lapisan Layer: Urgensi (CC), Kesiapan (C9), Gap CCTV (C7)             │
 └───────────────────────────────────┬────────────────────────────────────┘
                                     │
@@ -189,24 +189,26 @@ Aplikasi modern dibangun di direktori `07-webapp/` menggunakan prinsip *clean ar
    Menyediakan routing deklaratif, prerender statis untuk performa loading maksimal, dan arsitektur komponen modern.
 2. **NumberCell Component (Anti-Blur Bug):**
    Input angka HTML standar pada React sering mengalami kerusakan pengetikan jika state numerik langsung di-bind (`Number("")` menjadi `0`, sehingga mengetik `7.5` berubah menjadi `75`). Komponen `NumberCell.tsx` menggunakan *draft string state*, menerima tanda koma maupun titik, dan menjepit rentang (*clamp*) hanya saat `onBlur`.
-3. **Three.js WebGL 3D Pillar Map:**
-   Visualisasi spasial 3 dimensi dengan kanvas WebGL. Pilar jalan memiliki ketinggian proporsional terhadap skor $CC$ TOPSIS, kubus hitam menunjukkan titik CCTV eksisting, dan jaring jalan skematik digambar secara presisi. Dilengkapi deteksi kursor raycasting untuk menampilkan tooltip interaktif dan tombol rotasi orbit. Jika WebGL tidak didukung peramban, tombol fallback SVG 2D siap digunakan.
+3. **Peta GIS Leaflet/OpenStreetMap:**
+   Peta dasar OSM interaktif dengan marker segmen yang diwarnai menurut mode Urgensi ($CC$), Kelayakan $C_9$, atau Coverage gap $C_7$, buffer 75 m, kamera CCTV eksisting, dan referensi kampus/halte. Tampilan alternatif SVG 2D tersedia melalui pemilih tampilan peta; radius 75 m bersifat ilustratif, bukan cakupan efektif kamera.
 4. **Supabase Layer dengan Graceful Local Fallback:**
    Modul `lib/supabase-repository.ts` mendeteksi ketersediaan `NEXT_PUBLIC_SUPABASE_URL`. Jika pengguna belum menghubungkan database, aplikasi **tidak crash**, melainkan secara elegan mengambil data dari file statis `data/ilustratif.json` dan `data/naskah-uts.json`.
 
 ---
 
-## 4. Antarmuka 5 Layar Aplikasi (Sesuai Mockup)
+## 4. Antarmuka Beranda + 6 Layar Kerja
 
-Aplikasi mengimplementasikan secara penuh 5 layar yang dispesifikasikan dalam mockup `SiPrioCCTV Jatinangor.html`:
+Aplikasi mengimplementasikan 5 layar mockup `SiPrioCCTV Jatinangor.html`, layar tambahan Bandingkan Skenario, dan beranda pemasaran di `/`:
 
 | Layar | Rute | Fungsi Utama |
 |---|---|---|
-| **1. Dashboard** | `/` | Menampilkan 4 KPI utama (Jumlah segmen, Urgensi tertinggi, Konsistensi AHP, Realisasi anggaran Fase 1), Peta 3D prioritas interaktif, Bar peringkat TOPSIS, dan Kartu alokasi fase 1–3. |
+| **Beranda** | `/` | Halaman masuk statis: hero ArtCraft, ringkasan masalah, empat langkah metode, bukti dan batas data, serta tautan ke aplikasi. Tidak memuat toolbar dataset. |
+| **1. Dashboard** | `/dashboard` | Hero ArtCraft, pita keputusan (urgensi tertinggi, anggaran Fase 1, konsistensi AHP), peta GIS interaktif, peringkat TOPSIS, alasan prioritas, dan alokasi fase 1–3. |
 | **2. Data Kriteria** | `/kriteria` | Menampilkan matriks keputusan terkelompok berdasarkan klaster (Risiko, Paparan, Spasial, Biaya & Kelayakan), formulir edit kriteria alternatif, dan transparansi sumber data. |
 | **3. Pembobotan AHP** | `/ahp` | Matriks perbandingan klaster, status konsistensi Saaty (nilai $\lambda_{\max}$, $CI$, $CR$), kuesioner slider Saaty terpandu untuk pakar/responden, dan rincian bobot global kriteria. |
 | **4. Hasil TOPSIS & Anggaran** | `/hasil` | Tabel komprehensif TOPSIS ($D^+$, $D^-$, $CC$), bar alokasi anggaran bertahap, formulir pengaturan plafon dinamis dan ambang $C_9$, serta tombol ekspor CSV. |
-| **5. Uji Sensitivitas** | `/sensitivitas` | Simulasi *one-at-a-time* $\pm 20\%$, chip pemilihan kriteria, visualisasi pergeseran urutan peringkat, dan tabel ringkasan 16 skenario. |
+| **5. Bandingkan Skenario** | `/perbandingan` | Perbandingan preset acuan dengan nilai aktif/Skenario Saya, plafon uji lokal, serta perubahan peringkat, fase, dan biaya. |
+| **6. Uji Sensitivitas** | `/sensitivitas` | Simulasi *one-at-a-time* $\pm 20\%$, chip pemilihan kriteria, visualisasi pergeseran urutan peringkat, dan tabel ringkasan 16 skenario. |
 
 ---
 
@@ -217,7 +219,7 @@ Aplikasi dilengkapi *automated quality gates* yang ketat:
 1. **Paritas Numerik 100% (`npm run parity`):**
    75 pemeriksaan otomatis yang memverifikasi bahwa hasil perhitungan mesin TypeScript identik hingga 4 digit desimal dengan model naskah kanonik UTS dan dataset Excel ilustratif.
 2. **Pengujian Interaksi Browser E2E (`node scripts/ui-check.mjs`):**
-   Memverifikasi kelima layar aplikasi di peramban Chromium headless nyata tanpa adanya error konsol.
+   Memverifikasi beranda dan keenam layar kerja di peramban Chromium headless nyata tanpa adanya error konsol.
 3. **Verifikasi Unduhan CSV Nyata (`node scripts/ui-export.mjs`):**
    Memvalidasi bahwa klik tombol ekspor benar-benar memicu download berkas CSV dengan header dan nilai baris yang valid.
 4. **Audit Aksesibilitas WCAG 2.1 AA (`node scripts/ui-a11y.mjs`):**

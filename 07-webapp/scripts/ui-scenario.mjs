@@ -57,7 +57,7 @@ const mainText = () => page.innerText("main");
 const fill = async (sel, value) => page.fill(sel, value);
 
 console.log("=== 1. Mulai dari preset bersih ===");
-await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
 await page.evaluate(() => window.localStorage.clear());
 await page.reload({ waitUntil: "networkidle" });
 chk("status preset", (await mainText()).includes("Preset acuan terkunci"), true);
@@ -65,17 +65,21 @@ chk("pemilih preset tersedia", await page.locator("#dataset-preset-select").coun
 
 console.log("=== 2. Form menolak draf tidak lengkap ===");
 await page.getByRole("button", { name: "+ Tambah titik" }).click();
-chk("form terbuka", (await mainText()).includes("Tambah segmen kandidat"), true);
-chk("ID otomatis A6", await page.inputValue("#seg-id"), "A6");
-await page.getByRole("button", { name: "Simpan segmen" }).click();
-chk("draf kosong ditolak", (await mainText()).includes("harus angka"), true);
-chk("segmen belum bertambah", (await mainText()).includes("5 segmen kandidat"), true);
+const form = page.getByRole("dialog", { name: "Tambah titik" });
+chk("pop-up terbuka", await form.isVisible(), true);
+chk("ID otomatis A16", await page.inputValue("#seg-id"), "A16");
+await form.getByRole("button", { name: "Lanjut ke penilaian" }).click();
+chk("draf kosong ditolak", (await form.getByRole("alert").innerText()).includes("harus angka"), true);
+chk("segmen belum bertambah", await page.locator(".ranking-list li").count(), 5);
 
 console.log("=== 3. Isi manual lalu simpan ===");
 await fill("#seg-nama", "Gang Uji Skala");
 await fill("#seg-desa", "Cibeusi");
 await fill("#seg-lat", "-6.9330");
 await fill("#seg-lng", "107.7740");
+await form.getByRole("button", { name: "Lanjut ke penilaian" }).click();
+await form.getByRole("button", { name: "Simpan segmen" }).click();
+chk("penilaian kosong ditolak", (await form.getByRole("alert").innerText()).includes("C9"), true);
 const vals = { c1: "4", c2: "120", c3: "3", c4: "410", c5: "45", c6: "3", c7: "260", c8: "7" };
 for (const [k, v] of Object.entries(vals)) await fill(`#seg-${k}`, v);
 await fill("#seg-c9", "4");
@@ -84,7 +88,7 @@ await page.getByRole("button", { name: "Simpan segmen" }).click();
 const afterSave = await mainText();
 chk("skenario aktif", afterSave.includes("Skenario Saya aktif"), true);
 chk("segmen menjadi 6", afterSave.includes("6 segmen kandidat"), true);
-chk("A6 masuk peringkat", afterSave.includes("A6 · Gang Uji Skala"), true);
+chk("A16 masuk peringkat", afterSave.includes("A16 · Gang Uji Skala"), true);
 chk("peringatan skenario tampil", afterSave.includes("tidak identik dengan angka acuan paper"), true);
 
 console.log("=== 4. Skenario bertahan setelah muat ulang ===");
@@ -96,13 +100,20 @@ try {
 }
 const afterReload = await mainText();
 chk("skenario pulih", afterReload.includes("Skenario Saya aktif"), true);
-chk("A6 pulih", afterReload.includes("A6 · Gang Uji Skala"), true);
+chk("A16 pulih", afterReload.includes("A16 · Gang Uji Skala"), true);
 
 console.log("=== 5. Pilih lokasi lewat klik peta ===");
 await page.getByRole("button", { name: "+ Tambah titik" }).click();
+await fill("#seg-nama", "Gang yang sedang dipilih");
+await fill("#seg-lat", "-6.9321");
+await page.getByRole("button", { name: "Pilih lokasi dari peta" }).click();
+await page.getByRole("button", { name: "Kembali ke form" }).click();
+chk("koordinat manual bertahan saat pemilihan dibatalkan", await page.inputValue("#seg-lat"), "-6.9321");
 await page.getByRole("button", { name: "Pilih lokasi dari peta" }).click();
 const map = page.locator('[aria-label="Peta GIS Interaktif Prioritas CCTV Jatinangor"]');
 await map.click({ position: { x: 30, y: 30 } });
+await form.waitFor();
+chk("nama draf bertahan setelah klik peta", await page.inputValue("#seg-nama"), "Gang yang sedang dipilih");
 const lat = await page.inputValue("#seg-lat");
 const lng = await page.inputValue("#seg-lng");
 chk("latitude terisi dari peta", lat !== "" && Number(lat) < -6 && Number(lat) > -7, true);
@@ -120,24 +131,25 @@ chk("berkas ekspor berisi JSON", fs.readFileSync(file, "utf8").includes("Gang Uj
 
 console.log("=== 7. Hapus segmen dari skenario ===");
 await page.goto(`${BASE}/kriteria`, { waitUntil: "networkidle" });
-await page.locator("tbody tr", { hasText: "A6" }).first().click();
+await page.locator("tbody tr", { hasText: "A16" }).first().click();
 page.once("dialog", (d) => d.accept());
 await page.getByRole("button", { name: "Hapus dari skenario" }).click();
-chk("A6 terhapus dari tabel", (await page.innerText("tbody")).includes("A6"), false);
+chk("A16 terhapus dari tabel", (await page.innerText("tbody")).includes("A16"), false);
 chk("skenario tetap aktif", (await mainText()).includes("5 alternatif"), true);
 
 console.log("=== 8. Impor memulihkan berkas ===");
-await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+await page.goto(`${BASE}/dashboard`, { waitUntil: "networkidle" });
+page.once("dialog", (d) => d.accept());
 await page.setInputFiles('input[type="file"]', file);
 await page.getByText("Skenario dipulihkan dari berkas.").first().waitFor({ timeout: 5000 });
-chk("A6 kembali setelah impor", (await mainText()).includes("A6 · Gang Uji Skala"), true);
+chk("A16 kembali setelah impor", (await mainText()).includes("A16 · Gang Uji Skala"), true);
 
 console.log("=== 9. Kembali ke preset ===");
 page.once("dialog", (d) => d.accept());
-await page.getByRole("button", { name: "Kembali ke preset" }).click();
+await page.getByRole("button", { name: "Hapus skenario" }).click();
 const afterDiscard = await mainText();
 chk("status preset kembali", afterDiscard.includes("Preset acuan terkunci"), true);
-chk("A6 hilang", afterDiscard.includes("A6 · Gang Uji Skala"), false);
+chk("A16 hilang", afterDiscard.includes("A16 · Gang Uji Skala"), false);
 chk("pemilih preset muncul lagi", await page.locator("#dataset-preset-select").count(), 1);
 
 chk("tanpa error konsol/halaman", errors.length, 0);
