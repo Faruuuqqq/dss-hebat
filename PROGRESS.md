@@ -27,6 +27,20 @@ Entri **terbaru di paling atas**. Setiap entri wajib memuat: tanggal · apa yang
 
 ## Log
 
+### 2026-12-01 · Sesi 69 — Commit, merge dengan origin, dan push
+
+**Konteks** — Pekerjaan ArtCraft Light (beranda + 6 layar, `lib/palette.ts`, layar Dashboard/Perbandingan, komponen keputusan & bukti) masih belum ter-commit, sementara `origin/main` sudah lebih maju dengan 7 commit webapp (26 Nov) dari iterasi sebelumnya. Push pertama ditolak karena riwayat bercabang.
+
+**Keputusan** — `artcraft-design/research/` (25 MB tangkapan layar + `node_modules` riset sekali pakai) di-ignore; hanya `artcraft-design/DESIGN.md` yang di-commit karena itu rujukan hue di AGENTS.md. Commit kerja (1 Des) lebih baru daripada commit origin (26 Nov) dan isinya superset (`scenario.ts` dengan `criterionRule`/`validCriterionValue`, `store.tsx` dengan `hydrated`/`importScenario`, `buildCsv`, uji workflow 20 tes vs 9), sehingga seluruh konflik webapp diselesaikan ke sisi lokal; `Sidebar.tsx` tetap dihapus (digantikan `SiteHeader`/`ChapterNav`). `PROGRESS.md` memuat kedua sisi; entri origin (Sesi 37–38) diletakkan di bawah entri lokal (Sesi 39–68).
+
+**File** — `.gitignore` (`artcraft-design/research/`), `07-webapp/**` (19 konflik), `PROGRESS.md`.
+
+**Verifikasi** — `npm run verify` lulus (lint, scenario-check, parity, build 10 rute). Uji peramban pada `next start -p 3111`: `test:bugs`, `test:ui`, `test:scenario`, `test:export` lulus; `test:workflow` 20/20 lulus setelah `CHROME=` diarahkan ke Chromium lokal (tidak ada biner `headless_shell` untuk versi playwright-core yang dipakai). `main` sudah di-push (`e47938d..c8292da`).
+
+**Open items** — `scripts/ui-workflow.mjs` masih butuh `CHROME` eksplisit; `05-aplikasi/data/alternatif-kriteria.csv` ikut ter-commit dengan kutip CSV tambahan (isi data identik) dari perubahan tak terlacak sebelumnya.
+
+---
+
 ### 2026-11-30 · Sesi 68 — Verifikasi browser penuh dan pemulihan panel bukti
 
 **Konteks** — Uji browser yang sebelumnya tertahan karena Chromium tidak tersedia akhirnya dijalankan. Hasilnya memunculkan dua regresi fungsional dari sesi pembersihan teks: panel **Sumber data & status** hilang dari halaman Kriteria, dan ringkasan semua fase hilang dari Dashboard.
