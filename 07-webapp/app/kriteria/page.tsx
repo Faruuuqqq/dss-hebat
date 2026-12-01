@@ -1,24 +1,31 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { SurveyWorkbench } from "../../components/SurveyWorkbench";
 import { useDSS } from "../../lib/store";
-import type { AlternativeValue } from "../../lib/engine/index";
+import { solveDataset, type AlternativeValue } from "../../lib/engine/index";
 import { CriteriaCsvImport } from "../../components/CriteriaCsvImport";
 import { NumberCell } from "../../components/NumberCell";
-import { SegmentEvidence } from "../../components/SegmentEvidence";
-import { DATA_COLORS } from "../../lib/palette";
+import { SegmentPhotos } from "../../components/SegmentPhotos";
+import { segmentPhotoKey } from "../../lib/segment-photos";
 import { criterionBounds } from "../../lib/scenario";
-
-const CLUSTERS = [
-  { label: "Risiko", span: 2, tone: DATA_COLORS.cluster.Risiko },
-  { label: "Paparan Aktivitas", span: 3, tone: DATA_COLORS.cluster.Paparan },
-  { label: "Karakteristik Spasial", span: 3, tone: DATA_COLORS.cluster.Spasial },
-  { label: "Kendala", span: 2, tone: DATA_COLORS.cluster.Kendala },
-];
+import { compact, fmt } from "../../lib/format";
 
 export default function KriteriaPage() {
+  const { project, hydrated } = useDSS();
+  if (!hydrated) return null;
+  if (project) return <div className="frame pb-14 pt-8"><h1 className="display-2">{project.name}</h1>
+    <SurveyWorkbench key={project.id} criteriaPage />
+  </div>;
+  return <LegacyCriteria />;
+}
+
+function LegacyCriteria() {
   const {
     dataset,
+    baselineDataset,
+    result,
     selectedAltId,
     setSelectedAltId,
     updateCriterionValue,
@@ -28,10 +35,13 @@ export default function KriteriaPage() {
     persistScenarioValues,
     removeAlternative,
     storageError,
+    hydrated,
   } = useDSS();
 
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [showImport, setShowImport] = useState(false);
+  const [showMatrix, setShowMatrix] = useState(false);
+  const formHeading = useRef<HTMLHeadingElement>(null);
 
   const selectedAlt =
     dataset.alternatives.find((a) => a.id === selectedAltId) ??
@@ -41,6 +51,37 @@ export default function KriteriaPage() {
     c9: 3,
     biaya_rp: 0,
   };
+  const reference = useMemo(() => solveDataset(baselineDataset), [baselineDataset]);
+  const columns = dataset.criteria.filter(({ kode }) => /^C[1-9]$/.test(kode)).sort((a, b) => a.kode.localeCompare(b.kode));
+  const baselineValues = baselineDataset.values[selectedAlt.id];
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const id = new URLSearchParams(window.location.search).get("segmen");
+    if (id && dataset.alternatives.some((alt) => alt.id === id)) {
+      setSelectedAltId(id);
+      formHeading.current?.focus();
+    }
+  }, [hydrated, dataset.alternatives, setSelectedAltId]);
+
+  function editSegment(id: string) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("segmen", id);
+    window.history.replaceState(null, "", url);
+    setSelectedAltId(id);
+    requestAnimationFrame(() => {
+      formHeading.current?.focus({ preventScroll: true });
+      formHeading.current?.scrollIntoView({ block: "start" });
+    });
+  }
+
+  function baselineNote(code: string, current: number) {
+    const previous = code === "C9" ? baselineValues?.c9
+      : code === "RAB" ? baselineValues && baselineValues.biaya_rp / 1e6
+      : baselineValues?.kriteria[code];
+    if (previous === undefined || Math.abs(previous - current) < 1e-9) return null;
+    return <p className="mt-1 text-[10px] text-ink-soft">Acuan {compact(previous)}</p>;
+  }
 
   const saveLabel = scenario ? "Simpan skenario" : "Simpan sebagai skenario";
   const handleSave = (updates?: Record<string, AlternativeValue>) => {
@@ -57,7 +98,7 @@ export default function KriteriaPage() {
           <div className="max-w-2xl">
             <h1 className="display-2">Edit Nilai Kriteria</h1>
             <p className="mt-3 text-[15px] leading-relaxed text-ink-soft">
-              Pilih segmen, ubah nilai input, lalu lihat dampaknya pada peringkat. C1–C8 masuk ke TOPSIS; C9 dan biaya dipakai untuk menentukan kelayakan serta fase anggaran.
+              Pilih lokasi untuk mengubah nilai dan melihat dampaknya pada peringkat.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -79,17 +120,11 @@ export default function KriteriaPage() {
           {storageError}
         </p>
       )}
-      {scenario && !storageError && (
+      {saveMessage && !storageError && (
         <div role="status" className="mt-5 border border-line bg-sunken px-4 py-3 text-[12px] font-medium text-ink">
-          {saveMessage ?? "Skenario Saya aktif. Perubahan disimpan otomatis di browser."}
+          {saveMessage}
         </div>
       )}
-
-      <section aria-label="Panduan pengisian nilai" className="mt-5 grid gap-px border border-line bg-line sm:grid-cols-3">
-        <div className="bg-sunken p-4"><p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-soft">1 · Pilih segmen</p><p className="mt-1 text-[12px] text-ink-soft">Klik baris pada matriks untuk memuat form edit di bawah.</p></div>
-        <div className="bg-sunken p-4"><p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-soft">2 · Ubah nilai</p><p className="mt-1 text-[12px] text-ink-soft">Gunakan satuan yang tertulis di setiap kolom. Nilai lebih tinggi berarti urgensi lebih tinggi untuk C1–C8.</p></div>
-        <div className="bg-sunken p-4"><p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-ink-soft">3 · Simpan skenario</p><p className="mt-1 text-[12px] text-ink-soft">Simpan sebagai skenario agar perubahan tidak hilang saat halaman dimuat ulang.</p></div>
-      </section>
 
       {showImport && (
         <div className="mt-5">
@@ -102,47 +137,43 @@ export default function KriteriaPage() {
         </div>
       )}
 
-      {/* Matriks keputusan */}
-      <section className="mt-5 border border-line bg-ground p-4 sm:p-6">
+      {/* Daftar segmen untuk HP: mulai dari sini, matriks lengkap di bawah */}
+      <section aria-labelledby="daftar-edit" className="mt-5 border border-line bg-ground p-4 md:hidden">
+        <h2 id="daftar-edit" className="headline text-ink">Pilih segmen untuk diedit</h2>
+        <ul className="mt-2 divide-y divide-line">
+          {dataset.alternatives.map((alt) => (
+            <li key={alt.id} className="flex items-center justify-between gap-3 py-2.5">
+              <span className="min-w-0 text-[13px]"><strong>{alt.id}</strong> · {alt.nama_segmen}</span>
+              <button type="button" className="btn btn-quiet btn-sm"
+                aria-label={`Edit ${alt.id} ${alt.nama_segmen}`} onClick={() => editSegment(alt.id)}>
+                Edit
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <button type="button" className="btn btn-secondary mt-4 md:hidden" aria-expanded={showMatrix}
+        aria-controls="matriks-kriteria" onClick={() => setShowMatrix(!showMatrix)}>
+        {showMatrix ? "Sembunyikan matriks" : "Lihat matriks lengkap"}
+      </button>
+      <section id="matriks-kriteria" className={`mt-5 border border-line bg-surface p-4 sm:p-6 ${showMatrix ? "" : "hidden md:block"}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
           <h2 className="headline text-ink">
-            Matriks keputusan ({dataset.alternatives.length} alternatif × 8 kriteria + kendala)
+            Matriks kriteria
           </h2>
-          <span className="text-[11px] text-ink-soft">Klik baris untuk mengedit</span>
         </div>
 
         <div className="mt-4 overflow-x-auto border border-line" tabIndex={0} role="region" aria-label="Tabel Matriks Keputusan">
           <table className="data-table w-full min-w-[760px] border-collapse text-left">
             <thead>
               <tr>
-                <th className="border-0 bg-transparent">
-                  <span className="sr-only">Klaster</span>
-                </th>
-                {CLUSTERS.map((cluster) => (
-                  <th
-                    key={cluster.label}
-                    colSpan={cluster.span}
-                    className="border-b border-line bg-sunken px-2 py-2 text-[10px] font-semibold uppercase tracking-[0.08em] text-ink-soft"
-                  >
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="h-1.5 w-1.5" style={{ background: cluster.tone }} aria-hidden="true" />
-                      {cluster.label}
-                    </span>
-                  </th>
-                ))}
-              </tr>
-              <tr className="bg-sunken text-[10px] uppercase tracking-[0.05em] text-ink-soft">
-                <th className="px-3 py-2.5 font-semibold">Segmen</th>
-                <th className="px-3 py-2.5 text-right font-semibold">C1<span className="block text-[10px] font-normal">insiden</span></th>
-                <th className="px-3 py-2.5 text-right font-semibold">C3<span className="block text-[10px] font-normal">skor 1–5</span></th>
-                <th className="px-3 py-2.5 text-right font-semibold">C2<span className="block text-[10px] font-normal">org/jam</span></th>
-                <th className="px-3 py-2.5 text-right font-semibold">C5<span className="block text-[10px] font-normal">kmr/km</span></th>
-                <th className="px-3 py-2.5 text-right font-semibold">C8<span className="block text-[10px] font-normal">POI/150m</span></th>
-                <th className="px-3 py-2.5 text-right font-semibold">C4<span className="block text-[10px] font-normal">m²/ttk</span></th>
-                <th className="px-3 py-2.5 text-right font-semibold">C6<span className="block text-[10px] font-normal">simpul</span></th>
-                <th className="px-3 py-2.5 text-right font-semibold">C7<span className="block text-[10px] font-normal">gap (m)</span></th>
-                <th className="data-key-column px-3 py-2.5 text-right font-semibold">C9<span className="block text-[11px] font-normal">skor 1–5</span></th>
-                <th className="data-key-column px-3 py-2.5 text-right font-semibold">Biaya<span className="block text-[11px] font-normal">Rp jt</span></th>
+                <th scope="col" className="px-3 py-2.5">Segmen</th>
+                {columns.map(({ kode, nama, satuan }) => <th key={kode} scope="col" className="criteria-column px-3 py-2.5 text-right">
+                  {nama} ({kode}) <span className="block font-normal text-ink-soft">{satuan}</span>
+                </th>)}
+                <th scope="col" className="px-3 py-2.5 text-right">Biaya (Rp jt)</th>
+                <th scope="col" aria-label="Aksi" className="px-3 py-2.5 text-right" />
               </tr>
             </thead>
             <tbody>
@@ -161,16 +192,17 @@ export default function KriteriaPage() {
                     <td className={`px-3 py-3 ${isSelected ? "font-semibold text-ink" : "text-ink"}`}>
                       <span className="font-semibold">{alt.id}</span> · {alt.nama_segmen}
                     </td>
-                    <td className="px-3 py-3 text-right tabular-nums">{val.kriteria["C1"] ?? "-"}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{val.kriteria["C3"] ?? "-"}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{val.kriteria["C2"] ?? "-"}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{val.kriteria["C5"] ?? "-"}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{val.kriteria["C8"] ?? "-"}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{val.kriteria["C4"] ?? "-"}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{val.kriteria["C6"] ?? "-"}</td>
-                    <td className="px-3 py-3 text-right tabular-nums">{val.kriteria["C7"] ?? "-"}</td>
-                    <td className="data-key-column px-3 py-3 text-right tabular-nums">{val.c9}</td>
+                    {columns.map(({ kode }) => <td key={kode} className="px-3 py-3 text-right tabular-nums">
+                      {kode === "C9" ? val.c9 : val.kriteria[kode] ?? "—"}
+                    </td>)}
                     <td className="data-key-column px-3 py-3 text-right tabular-nums">{(val.biaya_rp / 1e6).toFixed(1).replace(".", ",")}</td>
+                    <td className="px-3 py-3 text-right">
+                      <button type="button" className="btn btn-quiet btn-sm"
+                        aria-label={`Edit ${alt.id} ${alt.nama_segmen}`}
+                        onClick={(event) => { event.stopPropagation(); editSegment(alt.id); }}>
+                        Edit
+                      </button>
+                    </td>
                   </tr>
                 );
               })}
@@ -184,7 +216,7 @@ export default function KriteriaPage() {
       <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         <section className="space-y-5 border border-line bg-ground p-4 sm:p-6 lg:sticky lg:top-[118px] lg:col-span-7">
           <div>
-            <h2 className="headline text-ink">
+            <h2 id="form-edit-title" ref={formHeading} tabIndex={-1} className="headline scroll-mt-32 text-ink">
               Edit nilai · {selectedAlt.id} {selectedAlt.nama_segmen}
             </h2>
             <p className="mt-1 text-[12px] leading-relaxed text-ink-soft">
@@ -192,7 +224,8 @@ export default function KriteriaPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3">
+          <fieldset className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-3">
+            <legend className="mb-2 font-semibold">Urgensi</legend>
               {[
               ["input-c1", "C1 Riwayat kerawanan · kejadian/km/th", "C1"],
               ["input-c2", "C2 Mobilitas malam · orang/jam", "C2"],
@@ -206,7 +239,7 @@ export default function KriteriaPage() {
               const { min, max, integer } = criterionBounds(code);
               return (
                 <div key={id}>
-                  <label htmlFor={id} className="mb-1 block text-[11px] font-medium text-ink-soft">
+                  <label htmlFor={id} className="criteria-input-label mb-1 block text-sm font-medium text-ink-soft">
                     {label}
                   </label>
                   <NumberCell
@@ -219,10 +252,14 @@ export default function KriteriaPage() {
                     onCommit={(value) => updateCriterionValue(selectedAlt.id, code, value)}
                     className="tnum"
                   />
+                  {baselineNote(code, selectedValues.kriteria[code] ?? min)}
                 </div>
               );
             })}
 
+          </fieldset>
+          <fieldset>
+            <legend className="mb-2 font-semibold">Kesiapan teknis</legend>
             <div>
               <label htmlFor="input-c9" className="mb-1 block text-[11px] font-medium text-ink-soft">
                 C9 Kelayakan (kendala)
@@ -235,10 +272,12 @@ export default function KriteriaPage() {
                 onCommit={(value) => updateC9Value(selectedAlt.id, value)}
                 className="tnum font-semibold"
               />
+              {baselineNote("C9", selectedValues.c9)}
             </div>
-          </div>
+          </fieldset>
 
-          <div>
+          <fieldset className="max-w-56">
+            <legend className="mb-2 font-semibold">Biaya</legend>
             <label htmlFor="input-biaya" className="mb-1 block text-[11px] font-medium text-ink-soft">
               Biaya estimasi (Rp juta)
             </label>
@@ -251,14 +290,12 @@ export default function KriteriaPage() {
               onCommit={(value) => updateCostValue(selectedAlt.id, Math.round(value * 1_000_000))}
               className="tnum"
             />
-          </div>
+            {baselineNote("RAB", selectedValues.biaya_rp / 1e6)}
+          </fieldset>
+
+          <SegmentPhotos editable photoKey={segmentPhotoKey(dataset.id, selectedAlt)} />
 
           <div className="flex flex-col justify-between gap-3 border-t border-line-soft pt-4 sm:flex-row sm:items-center">
-            <span className="max-w-md text-[11px] leading-relaxed text-ink-soft">
-              {scenario
-                ? "Perubahan disimpan otomatis di Skenario Saya."
-                : "Perubahan langsung dihitung. Simpan sebagai skenario agar tetap ada setelah muat ulang."}
-            </span>
             <div className="flex flex-wrap items-center gap-2">
               {scenario && (
                 <button
@@ -280,13 +317,21 @@ export default function KriteriaPage() {
           </div>
         </section>
 
-        <div className="lg:col-span-5">
-          <SegmentEvidence
-            alternativeId={selectedAlt.id}
-            namaSegmen={selectedAlt.nama_segmen}
-            nilai={selectedValues}
-          />
-        </div>
+        <section className="border border-line bg-surface p-4 sm:p-6 lg:col-span-5" aria-labelledby="criteria-preview">
+          <h2 id="criteria-preview" className="headline">Pratinjau peringkat</h2>
+          <ol className="mt-3 divide-y divide-line border-y border-line">
+            {result.allocation.items.map((item) => {
+              const before = reference.allocation.items.find((entry) => entry.alternatif_id === item.alternatif_id);
+              const delta = before ? before.ranking - item.ranking : 0;
+              return <li key={item.alternatif_id} className={`grid grid-cols-[auto_1fr_auto] items-baseline gap-2 px-2 py-2.5 text-sm ${item.alternatif_id === selectedAlt.id ? "bg-primary-soft font-semibold" : ""}`}>
+                <span className="tnum">{item.ranking}.</span>
+                <span>{item.nama_segmen}{delta !== 0 && <span className="block text-xs text-ink-soft">{delta > 0 ? "Naik" : "Turun"} {Math.abs(delta)} dari acuan</span>}</span>
+                <span className="tnum">{fmt(item.cc, 3)}</span>
+              </li>;
+            })}
+          </ol>
+          <Link href="/hasil" className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-primary underline">Lihat hasil lengkap</Link>
+        </section>
 
       </div>
     </div>

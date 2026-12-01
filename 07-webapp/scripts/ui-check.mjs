@@ -87,11 +87,12 @@ chk("daftar peringkat memuat 5 segmen", (await page.locator(".ranking-list li").
 chk("KPI urgensi tertinggi A3", pageText.includes("A3") && pageText.includes("0,7674"), true);
 chk("status simulasi terlihat", pageText.includes("[SIMULASI]"), true);
 chk("KPI anggaran Fase 1", pageText.includes("Rp14,0 jt"), true);
+chk("sisa anggaran Fase 1", pageText.includes("Sisa") && pageText.includes("Rp1,0 jt"), true);
 chk("peringkat 1 A3 di daftar", pageText.includes("A3") && pageText.includes("Persimpangan Hegarmanah") && pageText.includes("0,7674"), true);
 chk("peta prioritas termuat", (await page.locator(".leaflet-container").count()) > 0, true);
 
 // Test map mode switch
-await page.getByRole("button", { name: "Kelayakan C9" }).click();
+await page.getByRole("button", { name: "Kesiapan teknis (C9)" }).click();
 await page.waitForTimeout(200);
 await page.getByRole("button", { name: "Urgensi" }).click();
 await page.waitForTimeout(200);
@@ -117,7 +118,7 @@ await page.screenshot({ path: ".shots/screen-3-ahp.png", fullPage: true });
 chk("judul ahp", (await page.locator("main h1").textContent())?.trim(), "Pembobotan AHP Multi-Stakeholder");
 const ahpText = await page.innerText("main");
 chk("matriks klaster tampil", ahpText.includes("Matriks perbandingan klaster"), true);
-chk("kuesioner responden tampil", ahpText.includes("Tampilan responden"), true);
+chk("kuesioner responden tampil", ahpText.includes("Simulasi responden"), true);
 chk("bobot global tampil", ahpText.includes("Bobot global kriteria"), true);
 
 // Switch tab G1 Pemda
@@ -132,7 +133,7 @@ await page.screenshot({ path: ".shots/screen-4-hasil.png", fullPage: true });
 
 chk("judul hasil", (await page.locator("main").getByRole("heading", { level: 1 }).innerText()).trim(), "Hasil TOPSIS & Alokasi Anggaran");
 const hasilText = await page.innerText("main");
-chk("tabel TOPSIS tampil", hasilText.includes("Peringkat urgensi dan jarak"), true);
+chk("tabel TOPSIS tampil", hasilText.includes("Peringkat urgensi dan fase"), true);
 chk("A3 peringkat 1", hasilText.includes("A3 Persimpangan Hegarmanah"), true);
 chk("kartu alokasi fase 1", await page.getByRole("heading", { name: /Fase 1 · Segera/i }).isVisible(), true);
 chk("input plafon tampil", await page.getByLabel("Plafon per fase dalam Rupiah").isVisible(), true);

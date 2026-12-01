@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const resultsLinks = [
-  { href: "/hasil", label: "Prioritas & Anggaran" },
-  { href: "/perbandingan", label: "Bandingkan" },
-  { href: "/sensitivitas", label: "Sensitivitas" },
+  { href: "/hasil", label: "Prioritas & anggaran" },
+  { href: "/perbandingan", label: "Bandingkan skenario" },
+  { href: "/sensitivitas", label: "Uji sensitivitas" },
 ];
 
 export function isResultsPath(pathname: string) {

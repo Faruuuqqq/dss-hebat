@@ -46,8 +46,9 @@ function isAlternative(value: unknown): value is Alternative {
     && typeof value.nama_segmen === "string" && value.nama_segmen.trim().length >= 3
     && typeof value.desa === "string" && value.desa.trim().length > 0
     && typeof value.tipe_segmen === "string" && typeof value.karakteristik === "string"
-    && typeof value.lat === "number" && Math.abs(value.lat) <= 90
-    && typeof value.lng === "number" && Math.abs(value.lng) <= 180;
+    && ((value.lat === null && value.lng === null)
+      || (typeof value.lat === "number" && Math.abs(value.lat) <= 90
+      && typeof value.lng === "number" && Math.abs(value.lng) <= 180));
 }
 
 function comparisonKey(group: string, level: string, a: string, b: string): string {
@@ -209,7 +210,7 @@ export type DraftValidation =
   | { ok: true; alternative: Alternative; value: AlternativeValue; warnings: string[] }
   | { ok: false; errors: string[] };
 
-export function validateDraftLocation(draft: SegmentDraft, existingIds: string[]) {
+export function validateDraftLocation(draft: SegmentDraft, existingIds: string[], optionalCoordinates = false) {
   const errors: string[] = [];
 
   if (!validSegmentId(draft.id.trim())) {
@@ -219,6 +220,9 @@ export function validateDraftLocation(draft: SegmentDraft, existingIds: string[]
   }
   if (draft.nama_segmen.trim().length < 3) errors.push("Nama segmen minimal 3 karakter.");
   if (draft.desa.trim().length === 0) errors.push("Desa wajib diisi.");
+
+  const noCoordinates = optionalCoordinates && !draft.lat.trim() && !draft.lng.trim();
+  if (noCoordinates) return { errors, lat: null, lng: null, outsideStudy: false };
 
   const lat = parseNumber(draft.lat);
   const lng = parseNumber(draft.lng);
@@ -232,8 +236,8 @@ export function validateDraftLocation(draft: SegmentDraft, existingIds: string[]
   return { errors, lat, lng, outsideStudy };
 }
 
-export function validateDraft(draft: SegmentDraft, existingIds: string[]): DraftValidation {
-  const { errors, lat, lng, outsideStudy } = validateDraftLocation(draft, existingIds);
+export function validateDraft(draft: SegmentDraft, existingIds: string[], optionalCoordinates = false): DraftValidation {
+  const { errors, lat, lng, outsideStudy } = validateDraftLocation(draft, existingIds, optionalCoordinates);
   const warnings: string[] = [];
   const kriteria: Record<string, number> = {};
   for (const code of KRITERIA_URGENSI) {
@@ -249,7 +253,7 @@ export function validateDraft(draft: SegmentDraft, existingIds: string[]): Draft
   const validCost = validCriterionValue("RAB", biayaRp);
   if (!validC9) errors.push(`C9 ${criterionRule("C9")}.`);
   if (!validCost) errors.push("Biaya harus angka nonnegatif (Rp juta) yang bisa dikonversi ke rupiah utuh.");
-  if (errors.length > 0 || lat === null || lng === null || !validC9 || !validCost) return { ok: false, errors };
+  if (errors.length > 0 || !validC9 || !validCost) return { ok: false, errors };
 
   if (outsideStudy) {
     warnings.push("Koordinat di luar batas peta studi Jatinangor; pastikan titik memang di area kajian.");

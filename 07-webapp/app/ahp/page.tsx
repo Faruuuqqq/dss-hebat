@@ -1,29 +1,59 @@
 "use client";
 
+import Link from "next/link";
 import React, { useState } from "react";
 import { useDSS } from "../../lib/store";
 import { buildPairwiseMatrix, RI, solveAhpMatrix } from "../../lib/engine/ahp";
+import { fmt, pct } from "../../lib/format";
 import { DATA_COLORS } from "../../lib/palette";
 
-const CLUSTER_TONE: Record<string, string> = {
-  Risiko: DATA_COLORS.cluster.Risiko,
-  Paparan: DATA_COLORS.cluster.Paparan,
-  Spasial: DATA_COLORS.cluster.Spasial,
-};
-
 export default function AhpPage() {
-  const { dataset, result, updatePairwiseScore } = useDSS();
+  const { dataset, result, updatePairwiseScore, project } = useDSS();
   const [activeTab, setActiveTab] = useState<"G1" | "G2" | "G3" | "Agregat">("Agregat");
 
-  // Wizard state for interactive Saaty questionnaire
   const [wizardStep, setWizardStep] = useState(0);
-  const questions = [
-    { level: "Klaster", a: "Risiko", b: "Paparan", labelA: "Risiko", labelB: "Paparan Aktivitas" },
-    { level: "Klaster", a: "Risiko", b: "Spasial", labelA: "Risiko", labelB: "Karakteristik Spasial" },
-    { level: "Klaster", a: "Paparan", b: "Spasial", labelA: "Paparan Aktivitas", labelB: "Karakteristik Spasial" },
-  ];
-
+  const hierarchical = result.ahp.hierarchicalResult;
+  const clusters = hierarchical?.cluster.clusters ?? [];
+  const names: Record<string, string> = { Paparan: "Paparan Aktivitas", Spasial: "Karakteristik Spasial" };
+  const questions = clusters.flatMap((a, index) => clusters.slice(index + 1).map((b) => ({
+    level: "Klaster", a, b, labelA: names[a] ?? a, labelB: names[b] ?? b,
+  })));
   const currentQ = questions[wizardStep] ?? questions[0];
+  const codes = result.topsisCriterionCodes;
+  const weights = dataset.criteria.filter(({ kode }) => codes.includes(kode))
+    .sort((a, b) => (result.ahp.weights[b.kode] ?? 0) - (result.ahp.weights[a.kode] ?? 0));
+  const summary = <section aria-labelledby="bobot-aktif" className="mt-5 border border-line bg-surface p-4 sm:p-6">
+    <h2 id="bobot-aktif" className="headline">Bobot yang dipakai TOPSIS</h2>
+    <dl className="mt-3 grid gap-x-8 sm:grid-cols-2">
+      {weights.map(({ kode, nama }) => <div key={kode} className="flex justify-between gap-3 border-t border-line py-2">
+        <dt>{kode} · {nama}</dt><dd className="tnum font-semibold text-primary">{pct(result.ahp.weights[kode] ?? 0)}</dd>
+      </div>)}
+    </dl>
+  </section>;
+
+  if (!hierarchical || !currentQ) {
+    const flat = result.ahp.flatResult;
+    return <div className="frame pb-14">
+      <header className="border-b border-line pb-6 pt-8">
+        <h1 className="display-2">Pembobotan AHP</h1>
+        <p className="mt-3 text-ink-soft">Perbandingan langsung delapan kriteria dari Naskah UTS.</p>
+      </header>
+      {summary}
+      <section className="mt-5 space-y-4 border border-line bg-surface p-4 sm:p-6">
+        <h2 className="headline">Matriks perbandingan kriteria</h2>
+        {flat && <p>Rasio konsistensi <strong className="tnum">{fmt(flat.CR)}</strong> · {flat.isConsistent ? "Konsisten" : "Perlu ditinjau"} (batas 0,10)</p>}
+        <div role="region" aria-label="Matriks AHP datar" tabIndex={0} className="overflow-x-auto">
+          <table className="data-table w-full">
+            <thead><tr><th scope="col" className="p-2">Kriteria</th>{codes.map((code) => <th key={code} scope="col" className="p-2 text-right">{code}</th>)}</tr></thead>
+            <tbody>{dataset.ahp_matrix_8x8?.map((row, index) => <tr key={codes[index]}>
+              <th scope="row" className="p-2">{codes[index]}</th>
+              {row.map((value, column) => <td key={codes[column]} className="p-2 text-right tnum">{fmt(value, 3)}</td>)}
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </section>
+    </div>;
+  }
 
   // Find existing pair score for current question in G1/active group
   const activeKelompok = activeTab === "Agregat" ? "G1 Pemda" : `${activeTab} ${activeTab === "G1" ? "Pemda" : activeTab === "G2" ? "Kampus" : "Warga"}`;
@@ -40,24 +70,28 @@ export default function AhpPage() {
     currentRawVal = 1 / currentRawVal;
   }
 
-  // Convert raw value (e.g. 2 or 1/2) to slider range -8 to +8 (where 0=1)
-  const sliderVal = currentRawVal >= 1 ? currentRawVal - 1 : -(1 / currentRawVal - 1);
+  // Slider: kiri = A lebih penting, kanan = B lebih penting (0 = sama).
+  const sliderVal = currentRawVal >= 1 ? -(currentRawVal - 1) : 1 / currentRawVal - 1;
+
+  const preference = sliderVal < 0
+    ? `${currentQ.labelA} lebih penting, skala ${-sliderVal + 1}`
+    : sliderVal > 0
+      ? `${currentQ.labelB} lebih penting, skala ${sliderVal + 1}`
+      : "Sama penting (skala 1)";
 
   const handleSliderChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const v = Number(e.target.value);
-    const newScore = v >= 0 ? v + 1 : 1 / (-v + 1);
+    const newScore = v > 0 ? 1 / (v + 1) : 1 - v;
+    // Pasangan disimpan pada kelompok responden; Agregat hanya menampilkan hasil gabungan.
+    if (activeTab === "Agregat") setActiveTab("G1");
     updatePairwiseScore(activeKelompok, currentQ.level, currentQ.a, currentQ.b, newScore);
   };
 
   // Matrix display data
-  const clusters = ["Risiko", "Paparan", "Spasial"];
-  const clusterWeights = result.ahp.hierarchicalResult
-    ? result.ahp.hierarchicalResult.cluster.weights
-    : { Risiko: 0.5145, Paparan: 0.3346, Spasial: 0.1509 };
 
   let displayedMatrix: number[][];
-  let displayedCR = 0.0009;
-  let displayedLam = 3.0010;
+  let displayedCR: number;
+  let displayedLam: number;
 
   if (activeTab === "Agregat" && result.ahp.hierarchicalResult) {
     displayedMatrix = result.ahp.hierarchicalResult.cluster.matrix;
@@ -87,8 +121,6 @@ export default function AhpPage() {
   const lambdaRows = weightedSums.map((sum, index) => consistencyWeights[index] > 0 ? sum / consistencyWeights[index] : 0);
   const randomIndex = RI[displayedMatrix.length] ?? 1.49;
 
-  // Global weights
-  const gW = result.ahp.weights;
 
   return (
     <div className="frame pb-14">
@@ -97,13 +129,23 @@ export default function AhpPage() {
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">
           {result.ahp.mode === "hierarki" ? "Bobot klaster dan kriteria dari tiga kelompok penilai." : "Perbandingan langsung delapan kriteria dari Naskah UTS."}
         </p>
+        {project && <p className="mt-2 text-sm text-ink-soft">
+          Bobot berlaku untuk <strong>{project.name}</strong>. Setelah mengubahnya, hitung ulang di{" "}
+          <Link href="/dashboard#data-survei" className="text-primary underline">data survei</Link>.
+        </p>}
       </header>
+      {summary}
 
       <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
         {/* Matriks klaster */}
         <section className="space-y-5 border border-line bg-ground p-4 sm:p-6 lg:col-span-7">
           <div className="space-y-3">
             <h2 className="headline text-ink">Matriks perbandingan klaster</h2>
+            <p className="text-[11px] text-ink-soft">
+              {activeTab === "Agregat"
+                ? "Menampilkan bobot agregat (dipakai di TOPSIS dan alokasi)."
+                : `Simulasi responden ${activeTab} — belum menggantikan bobot agregat G1–G3.`}
+            </p>
 
             <div className="segmented w-full flex-wrap" role="tablist" aria-label="Kelompok responden">
               {(["G1", "G2", "G3", "Agregat"] as const).map((tab) => (
@@ -133,12 +175,11 @@ export default function AhpPage() {
               </thead>
               <tbody>
                 {clusters.map((c, i) => {
-                  const w = clusterWeights[c] ?? 0;
                   return (
                     <tr key={c} className="border-t border-line">
                       <th scope="row" className="p-3 text-left font-semibold text-ink">
                         <span className="inline-flex items-center gap-2">
-                          <span className="h-1.5 w-1.5" style={{ background: CLUSTER_TONE[c] }} aria-hidden="true" />
+                          <span className="h-1.5 w-1.5" style={{ background: DATA_COLORS.ink }} aria-hidden="true" />
                           {c}
                         </span>
                       </th>
@@ -146,7 +187,7 @@ export default function AhpPage() {
                       <td className="p-3 text-right tabular-nums text-ink">{displayedMatrix[i][1].toFixed(2).replace(".", ",")}</td>
                       <td className="p-3 text-right tabular-nums text-ink">{displayedMatrix[i][2].toFixed(2).replace(".", ",")}</td>
                       <td className="p-3 text-right font-semibold tabular-nums text-ink">
-                        {(w * 100).toFixed(1).replace(".", ",")}%
+                        {(localPriority[i] * 100).toFixed(1).replace(".", ",")}%
                       </td>
                     </tr>
                   );
@@ -156,13 +197,17 @@ export default function AhpPage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border border-line bg-sunken px-4 py-3 text-[12px]">
-            <span className="font-semibold text-ok">
-              CR = {displayedCR.toFixed(4).replace(".", ",")} · Konsisten (&lt; 0,10)
+            <span className={displayedCR < 0.1 ? "font-semibold text-ok" : "font-semibold text-danger"}>
+              CR = {fmt(displayedCR)} · {displayedCR < 0.1 ? "Konsisten" : "Perlu ditinjau"}
             </span>
             <span className="text-ink-soft">
               λmax = {displayedLam.toFixed(4).replace(".", ",")} · RI(n=3) = 0,58
             </span>
           </div>
+          <p className="text-[11px] leading-relaxed text-ink-soft">
+            CR membandingkan ketidakkonsistenan penilaian ini dengan penilaian acak pada ukuran yang sama.
+            Nilai di bawah 0,10 berarti perbandingan cukup konsisten untuk dipakai menghitung bobot; makin kecil makin baik.
+          </p>
 
           <details className="trace-panel">
             <summary className="trace-summary">
@@ -206,19 +251,15 @@ export default function AhpPage() {
         <section className="flex flex-col justify-between gap-5 border border-line bg-ground p-4 sm:p-6 lg:col-span-5">
           <div>
             <div className="mb-4 flex items-center justify-between gap-2 text-[11px]">
-              <h2 className="headline text-ink">Tampilan responden</h2>
+              <h2 className="headline text-ink">Simulasi responden</h2>
               <span className="text-ink-soft">Pasangan {wizardStep + 1} dari {questions.length} · {currentQ.level}</span>
             </div>
-
+            <p className="mb-3 text-sm text-ink-soft">Kelompok yang diedit: {activeKelompok}</p>
             <p className="text-[14px] font-semibold leading-snug text-ink">
               Untuk menentukan titik pasang CCTV, mana yang lebih mendesak:{" "}
               <span className="text-primary">{currentQ.labelA}</span> atau{" "}
               <span className="text-primary">{currentQ.labelB}</span>?
             </p>
-            <p className="mt-1.5 text-[11px] text-ink-soft">
-              Geser sesuai skala Saaty (1 = sama penting, 9 = mutlak lebih penting)
-            </p>
-
             <div className="mt-6 space-y-2">
               <input
                 type="range"
@@ -228,32 +269,27 @@ export default function AhpPage() {
                 value={sliderVal}
                 onChange={handleSliderChange}
                 aria-label={`Skala perbandingan Saaty antara ${currentQ.labelA} dan ${currentQ.labelB}`}
-                className="w-full cursor-pointer"
+                aria-valuetext={preference}
+                className="saaty-slider w-full cursor-pointer"
+                style={{ "--preference-start": `${Math.min(50, 50 + sliderVal * 6.25)}%`, "--preference-end": `${Math.max(50, 50 + sliderVal * 6.25)}%` } as React.CSSProperties}
               />
-              <div className="flex items-center justify-between text-[11px] font-medium text-ink-soft">
-                <span>◀ {currentQ.labelA} 9</span>
-                <span>1 (Sama)</span>
-                <span>{currentQ.labelB} 9 ▶</span>
+              <div className="saaty-ticks" aria-hidden="true">{Array.from({ length: 17 }, (_, i) => <span key={i} />)}</div>
+              <div className="grid grid-cols-3 gap-2 text-xs font-medium text-ink-soft">
+                <span>{currentQ.labelA} · Mutlak (9)</span>
+                <span className="text-center">Sama (1)</span>
+                <span className="text-right">{currentQ.labelB} · Mutlak (9)</span>
               </div>
             </div>
 
             <div className="mt-5 space-y-1 border border-line bg-sunken p-4">
               <p className="text-[13px] font-semibold text-ink">
-                {sliderVal < 0
-                  ? `${currentQ.labelA} lebih penting, skala ${-sliderVal + 1}`
-                  : sliderVal > 0
-                  ? `${currentQ.labelB} lebih penting, skala ${sliderVal + 1}`
-                  : "Kedua klaster sama penting (skala 1)"}
+                {preference}
               </p>
               <p className="text-[11px] tabular-nums text-ink-soft">
-                a({currentQ.a}, {currentQ.b}) = {currentRawVal >= 1 ? currentRawVal.toFixed(0) : `1/${Math.round(1 / currentRawVal)}`} · a({currentQ.b}, {currentQ.a}) = {currentRawVal >= 1 ? `1/${currentRawVal.toFixed(0)}` : Math.round(1 / currentRawVal)}
+                a({currentQ.a}, {currentQ.b}) = {currentRawVal >= 1 ? currentRawVal.toFixed(0) : `1/${Math.round(1 / currentRawVal)}`} · a({currentQ.b}, {currentQ.a}) = {currentRawVal === 1 ? "1" : currentRawVal > 1 ? `1/${currentRawVal.toFixed(0)}` : Math.round(1 / currentRawVal)}
               </p>
             </div>
 
-            <p className="mt-3 text-[11px] italic text-ink-soft">
-              Jika CR responden ≥ 0,10, sistem menolak jawaban dan meminta pengisian ulang sebelum
-              diagregasi.
-            </p>
           </div>
 
           <div className="flex items-center justify-between border-t border-line pt-4">
@@ -275,72 +311,6 @@ export default function AhpPage() {
         </section>
       </div>
 
-      {/* Bobot global */}
-      <section className="mt-5 space-y-5 border border-line bg-ground p-4 sm:p-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
-          <h2 className="headline text-ink">Bobot global kriteria (agregat 3 kelompok)</h2>
-          <span className="text-[11px] text-ink-soft">Bobot global = bobot klaster × bobot lokal · jumlah = 100%</span>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {[
-            {
-              name: "Risiko",
-              weight: clusterWeights["Risiko"] ?? 0.5145,
-              items: [
-                ["C1 Riwayat kerawanan", gW["C1"] ?? 0.3156],
-                ["C3 Defisiensi penerangan", gW["C3"] ?? 0.1988],
-              ] as [string, number][],
-            },
-            {
-              name: "Paparan",
-              weight: clusterWeights["Paparan"] ?? 0.3346,
-              items: [
-                ["C2 Mobilitas malam", gW["C2"] ?? 0.1614],
-                ["C5 Kepadatan penghuni", gW["C5"] ?? 0.1050],
-                ["C8 Fasilitas rentan", gW["C8"] ?? 0.0683],
-              ] as [string, number][],
-            },
-            {
-              name: "Spasial",
-              weight: clusterWeights["Spasial"] ?? 0.1509,
-              items: [
-                ["C4 Efisiensi coverage", gW["C4"] ?? 0.0681],
-                ["C6 Derajat simpul", gW["C6"] ?? 0.0311],
-                ["C7 Coverage gap CCTV", gW["C7"] ?? 0.0517],
-              ] as [string, number][],
-            },
-          ].map((cluster) => (
-            <div key={cluster.name} className="border border-line bg-sunken p-4">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-2 text-[13px] font-semibold text-ink">
-                  <span className="h-2 w-2" style={{ background: CLUSTER_TONE[cluster.name] }} aria-hidden="true" />
-                  {cluster.name}
-                </span>
-                <span className="text-[12px] font-semibold tabular-nums" style={{ color: CLUSTER_TONE[cluster.name] }}>
-                  {(cluster.weight * 100).toFixed(1).replace(".", ",")}%
-                </span>
-              </div>
-
-              <div className="mt-3 space-y-3">
-                {cluster.items.map(([label, value]) => (
-                  <div key={label}>
-                    <div className="flex items-center justify-between gap-2 text-[11px]">
-                      <span className="font-medium text-ink">{label}</span>
-                      <span className="font-semibold tabular-nums text-ink">
-                        {(value * 100).toFixed(1).replace(".", ",")}%
-                      </span>
-                    </div>
-                    <div className="bar mt-1.5 h-1.5">
-                      <span style={{ width: `${value * 100}%`, background: CLUSTER_TONE[cluster.name] }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
     </div>
   );
 }

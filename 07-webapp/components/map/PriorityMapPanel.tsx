@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { Component, type ReactNode, useState } from "react";
 import dynamic from "next/dynamic";
 import { PriorityMap2D } from "./PriorityMap2D";
 import { useDSS } from "../../lib/store";
@@ -28,17 +28,33 @@ const PriorityMapGIS = dynamic(
   }
 );
 
+class GisBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
 /**
  * Panel peta prioritas: pemilih tampilan GIS (Leaflet/OSM) dan 2D skematik (SVG).
  */
 export function PriorityMapPanel({ onSelect }: { onSelect: (id: string) => void }) {
   const [viewType, setViewType] = useState<MapViewType>("gis");
-  const { pickMode } = useDSS();
+  const { pickMode, setPickMode } = useDSS();
+  const openSchematic = () => {
+    if (pickMode) setPickMode(false);
+    setViewType("2d");
+  };
   const visibleView = pickMode ? "gis" : viewType;
 
   const switcherHeader = (
-    <div className="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-      <span className="text-[11px] font-medium text-ink-soft">Mode visualisasi</span>
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2">
+      <span className="text-[11px] font-medium text-ink-soft">Pengaturan peta</span>
       <div className="segmented" role="group" aria-label="Pilih Jenis Visualisasi Peta">
         <button
           type="button"
@@ -61,9 +77,16 @@ export function PriorityMapPanel({ onSelect }: { onSelect: (id: string) => void 
 
   return (
     <div className="map-shell relative w-full overflow-hidden p-3">
-      {switcherHeader}
-      <div hidden={visibleView !== "gis"}><PriorityMapGIS onSelect={onSelect} /></div>
+      {visibleView === "gis" && <GisBoundary fallback={
+        <div role="status" className="space-y-2 p-3">
+          <p>Peta GIS tidak bisa dibuka.</p>
+          <button type="button" className="btn btn-secondary" onClick={openSchematic}>Buka peta skematik</button>
+        </div>
+      }>
+        <PriorityMapGIS onSelect={onSelect} onOpenSchematic={openSchematic} />
+      </GisBoundary>}
       {visibleView === "2d" && <PriorityMap2D onSelect={onSelect} />}
+      {switcherHeader}
     </div>
   );
 }

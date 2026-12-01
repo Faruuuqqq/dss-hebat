@@ -28,6 +28,8 @@ export function SiteHeader() {
   const dialog = useRef<HTMLDialogElement>(null);
   const moveFocusAfterNavigation = useRef(false);
   const [open, setOpen] = useState(false);
+  const activeLabel = destinations.find(({ href }) =>
+    pathname === href || (href === "/hasil" && isResultsPath(pathname)))?.label;
 
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 768px)");
@@ -69,7 +71,7 @@ export function SiteHeader() {
             <span className="display-face" translate="no">SiPrioCCTV</span>
           </Link>
           <nav aria-label="Navigasi utama" className="hidden items-stretch md:flex">{links()}</nav>
-          <button type="button" aria-label="Buka menu navigasi" aria-expanded={open} aria-controls="mobile-menu"
+          <button type="button" aria-label={open ? "Tutup menu navigasi" : `Buka menu navigasi · halaman ${activeLabel ?? "Beranda"}`} aria-expanded={open} aria-controls="mobile-menu"
             className="nav-toggle md:hidden" onClick={() => { dialog.current?.showModal(); setOpen(true); }}>
             <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
               <path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h16" />

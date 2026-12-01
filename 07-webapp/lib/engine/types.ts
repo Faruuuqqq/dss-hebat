@@ -15,8 +15,8 @@ export interface Alternative {
   nama_segmen: string;
   tipe_segmen: string;
   desa: string;
-  lat: number;
-  lng: number;
+  lat: number | null;
+  lng: number | null;
   karakteristik: string;
 }
 

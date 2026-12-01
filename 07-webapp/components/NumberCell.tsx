@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { compact, parseNumber } from "@/lib/format";
+import { compact, fmt, parseNumber } from "@/lib/format";
 
 /**
  * Sel angka yang aman untuk diedit.
@@ -30,6 +30,7 @@ type Props = {
   min?: number;
   max?: number;
   integer?: boolean;
+  groupThousands?: boolean;
   /** Jumlah desimal tetap saat tidak fokus. Kosong = tampilan ringkas. */
   decimals?: number;
   className?: string;
@@ -45,6 +46,7 @@ export function NumberCell({
   min,
   max,
   integer = false,
+  groupThousands = false,
   decimals,
   className = "",
   widthClass = "",
@@ -60,11 +62,11 @@ export function NumberCell({
     return out;
   };
 
-  const shown = draft ?? compact(value, decimals);
+  const shown = draft ?? (groupThousands ? fmt(value, 0) : compact(value, decimals));
 
   function handleChange(next: string) {
     // Pertahankan teks apa adanya selama mengedit, tetapi normalkan koma.
-    const normalised = next.replace(/,/g, ".");
+    const normalised = groupThousands && /^\d{1,3}(\.\d{3})+$/.test(next) ? next.replace(/\./g, "") : next.replace(/,/g, ".");
     setDraft(normalised);
     const parsed = parseNumber(normalised);
     if (parsed !== null) onCommit(clamp(parsed));
@@ -88,6 +90,13 @@ export function NumberCell({
       spellCheck={false}
       value={shown}
       onChange={(e) => handleChange(e.target.value)}
+      onFocus={(event) => {
+        if (groupThousands) {
+          event.currentTarget.value = String(value);
+          setDraft(String(value));
+          event.currentTarget.select();
+        }
+      }}
       onBlur={handleBlur}
       onKeyDown={(e) => {
         if (e.key === "Enter") e.currentTarget.blur();

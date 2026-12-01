@@ -27,6 +27,90 @@ Entri **terbaru di paling atas**. Setiap entri wajib memuat: tanggal · apa yang
 
 ## Log
 
+### 2026-12-01 · Sesi 75 — Siapkan revisi webapp untuk GitHub
+
+**Konteks** — Pengguna meminta hasil revisi dikirim langsung ke GitHub.
+
+**Keputusan** — Masukkan perubahan webapp dari revisi atlas, kalkulator survei, dan audit UI ke commit rilis. Penghapusan berkas akademik di luar `07-webapp/` dan berkas rencana lokal berada di luar cakupan commit ini.
+
+**File** — `07-webapp/` dan log ini.
+
+**Verifikasi** — `main` dan `origin/main` berada di commit yang sama sebelum perubahan dicatat. Pemeriksaan diff lulus. Hasil build dan pemeriksaan peramban tercatat di Sesi 74.
+
+**Open items** — Status deploy Vercel terpisah dari push GitHub.
+
+---
+
+### 2026-12-01 · Sesi 74 — Validasi audit UI dan ringkas tampilan keputusan
+
+**Konteks** — Pengguna meminta audit tangkapan layar dicocokkan dengan versi sekarang, lalu meminta perbaikan UI dan pengurangan catatan yang berulang.
+
+**Keputusan** — Temuan tentang peta Beranda, posisi aksi Tambah titik, skenario aktif, dan arah nilai Saaty berasal dari tampilan sebelumnya. Perbaiki yang masih terlihat: penanda peringkat netral, peta GIS desktop lebih besar dan penanda berdekatan dipisah saat zoom, slider Saaty berawal dari titik tengah, matriks C1–C9 memakai nama dan satuan, serta pratinjau peringkat muncul langsung di Data Kriteria. Hasil meringkas tabel, menegaskan status simulasi, dan menampilkan selisih terbobot pada rincian alasan. Hapus teks preset yang berulang dan panel bukti lama dari alur edit. Pesan kesalahan dan peringatan yang memerlukan tindakan tetap tersedia.
+
+**File** — Dashboard, Data Kriteria, Pembobotan, Hasil, Sensitivitas, `globals.css`, komponen peta, `SegmentDecision`, `AllocationSummary`, `NumberCell`, `lib/palette.ts`, dan pemeriksaan judul di `scripts/ui-check.mjs`.
+
+**Verifikasi** — `npm run verify`, build produksi akhir, dan `git diff --check` lulus. Chromium 1366 dan 390 px memeriksa jarak penanda, klik titik, keterbacaan tooltip, urutan kolom, slider dari keyboard, format plafon, rincian selisih, dan penolakan CSV rusak. Dokumen tetap selebar viewport. Ubin OSM diblokir selama pemeriksaan lokal.
+
+**Open items** — Tinjau peta dengan jaringan normal dan lakukan uji pengguna di perangkat fisik sebelum rilis.
+
+---
+
+### 2026-12-01 · Sesi 73 — Kalkulator survei dan skenario bernama
+
+**Konteks** — Pengguna ingin preset tim dan kalkulator mandiri memakai Dashboard, halaman hasil, dan mesin DSS yang sama.
+
+**Keputusan** — Preset Jatinangor tetap tampil saat pertama masuk. Dialog Buat skenario membuka salinan preset atau draf tanpa titik. Titik disimpan sebagai draf dengan nilai kosong yang berbeda dari nol. Panduan C1–C9, progres isian, koordinat opsional, dan dokumentasi tersedia di form per titik. Saat data lengkap, tindakan Hitung prioritas meneruskan masukan ke mesin yang sama dan membuka ringkasan. Perubahan titik, plafon, atau bobot meminta hitung ulang. Skenario bernama dapat diperbarui atau disimpan sebagai versi baru. Versi anggaran dari survei yang sama memakai dokumentasi titik yang sama. Cadangan Skenario Saya lama masih dapat dibuka.
+
+**File** — `07-webapp/components/{SurveyScenarioControls,SurveyWorkbench,SurveyPointForm,SurveyResultGate}.tsx`, `lib/{survey-project,store,scenario,segment-photos}.ts*`, Dashboard, Data Kriteria, Pembobotan, Beranda, Hasil, Bandingkan, Sensitivitas, dan komponen peta.
+
+**Verifikasi** — `npm run verify` dan `git diff --check` lulus. Chromium pada 1366 dan 390 px memeriksa preset siap lihat, salinan preset, draf kosong, validasi bernama per titik, nilai nol, hitung, ubah plafon, hitung ulang, dua versi bernama, buka ulang, dan muat ulang. Perubahan bobot juga terkonfirmasi meminta hitung ulang.
+
+**Open items** — Penyimpanan per browser. Draf yang belum disimpan perlu dihitung dan disimpan sebelum muat ulang. Pengujian ponsel memakai viewport Chromium.
+
+---
+
+### 2026-12-01 · Sesi 72 — Ringkas Dashboard dan alasan lokasi
+
+**Konteks** — Pengguna meminta peningkatan UI/UX lanjutan setelah revisi atlas.
+
+**Keputusan** — Jadikan nama rekomendasi Fase 1 sebagai pintasan ke detail lokasi. Susun angka terpakai, plafon, dan sisa sejajar. Pindahkan pengaturan tampilan dan lapisan peta ke bawah kanvas. Di ponsel, pemilihan dari peringkat menggulir dan memfokuskan detail. Di Hasil, dahulukan alasan dan ketersediaan anggaran. Nilai pembanding dan rumus tetap dapat dibuka lewat bagian rincian.
+
+**File** — `07-webapp/app/{dashboard/page.tsx,globals.css}`, `components/{SegmentDecision,SegmentPhotos}.tsx`, dan `components/map/{MapModeToggle,PriorityMapGIS,PriorityMapPanel}.tsx`.
+
+**Verifikasi** — Lint, build produksi, dan pemeriksaan diff lulus. Chromium pada 1366, 390, dan 360 px membuka A1 dari ringkasan, memeriksa fokus dan pilihan peringkat, membuka alasan serta tabel lewat keyboard, lalu kembali ke Dashboard. Halaman tidak melebar saat tabel dibuka.
+
+**Open items** — Foto jalan untuk Beranda, uji tugas dengan pengguna di ponsel fisik, dan sinkronisasi lintas perangkat bila dibutuhkan tim.
+
+---
+
+### 2026-12-01 · Sesi 71 — Atlas Jatinangor, dokumentasi foto, dan simulasi plafon
+
+**Konteks** — Pengguna meminta redesign diterapkan langsung, dari beranda sampai alasan keputusan, pengeditan segmen, dokumentasi foto, dan penyimpanan plafon percobaan.
+
+**Keputusan** — Terapkan palet atlas yang ditentukan pengguna. Beranda menampilkan cuplikan peta skematik dan hasil dari skenario aktif. Dashboard menampilkan nama lengkap, biaya, dan sisa plafon Fase 1. Tautan alasan membawa ID dan tab Dashboard. Data Kriteria mengelompokkan isian dan menempatkan matriks lengkap di balik tombol pada ponsel. Foto dan thumbnail disimpan di IndexedDB dengan kunci preset, ID, dan koordinat segmen. Plafon percobaan memakai mesin DSS yang sama dan disimpan melalui Skenario Saya. Pembobotan menampilkan bobot aktif sebelum matriks sesuai mode preset.
+
+**File** — `07-webapp/app/{page,globals.css}`, halaman `dashboard`, `kriteria`, `ahp`, `hasil`, `perbandingan`, komponen `SegmentDecision`, `SegmentPhotos`, `PriorityMapPanel`, `PriorityMapGIS`, serta `lib/{store,palette,segment-photos}`.
+
+**Verifikasi** — `npm run lint`, `npm run build`, dan `git diff --check` lulus. Chromium pada 1366, 390, dan 360 px menjalankan alur dari beranda, pemilihan segmen, fokus alasan, kembali, simulasi, simpan, dan muat ulang. Diperiksa juga foto kosong, penolakan file rusak, simpan foto dan buka kembali, Escape dan fokus dialog, menu dan tab dengan keyboard, urutan ringkasan AHP, serta peta skematik ketika ubin GIS diblokir.
+
+**Open items** — Beranda memakai peta skematik karena belum ada foto jalan setempat di repositori. Penyimpanan saat ini per browser. Sinkronisasi antarpengguna memerlukan penyimpanan bersama. Pemeriksaan ponsel dilakukan melalui viewport Chromium.
+
+---
+
+### 2026-12-01 · Sesi 70 — Menerapkan revisi alur keputusan `Rencana-Revisi-SiPrioCCTV.md`
+
+**Konteks** — Rencana revisi menuntut tiga pertanyaan terjawab di satu layar dashboard (lokasi fase 1, biaya/sisa, alasan), alasan yang dapat ditelusuri, serta istilah/arah AHP yang konsisten. Audit repo menunjukkan sebagian besar sudah ada (empat tujuan navigasi + `aria-current`, tiga tab Hasil, ringkasan fase, peta GIS/2D, dua preset, Skenario Saya). Yang belum: sisa anggaran di ringkasan, nama skenario + jalan ganti, tautan alasan yang memulihkan segmen dan memfokuskan judul, label C9 sebagai nilai+arti, tombol Edit per segmen, penjelasan CR, dan **arah slider AHP yang terbalik** (kanan = B lebih penting menulis A/B > 1).
+
+**Keputusan** — (1) Mempertahankan palet ArtCraft Light di `lib/palette.ts`; usulan palet hijau pada rencana §3 tidak diterapkan karena AGENTS.md §6 mengunci hue ke `artcraft-design/DESIGN.md`. (2) Beranda memakai preset **Ilustratif** (default dashboard) agar contoh dan dashboard yang dibuka identik, dengan biaya per titik, sisa, dan jumlah fase. (3) Slider AHP ditulis ulang agar kiri = A lebih penting, kanan = B lebih penting; mengubah slider saat tab Agregat beralih ke G1 dan diberi label "simulasi responden" vs "bobot agregat". (4) Tautan alasan memakai `?segmen=<id>`, memfokuskan `#alasan-prioritas-title`, dan menampilkan pemberitahuan + fallback bila ID hilang; urutan Hasil = alokasi → alasan → jejak hitung. (5) Foto beranda/dokumentasi, IndexedDB, dan penyimpanan bersama **tidak** dikerjakan pada sesi ini (lihat open items).
+
+**File** — `07-webapp/lib/format.ts` (helper `c9Status`), `components/SegmentDecision.tsx` (judul peringkat, kalimat alasan dari nilai+satuan, C9, tautan kembali/dashboard), `app/hasil/page.tsx` (deep link + fokus, urutan ulang, label C9), `app/dashboard/page.tsx` (sisa, nama skenario, tombol rencana/bandingkan), `app/page.tsx` (preset Ilustratif), `app/kriteria/page.tsx` (daftar edit HP, tombol Edit per baris, fokus formulir, nilai acuan), `app/ahp/page.tsx` (arah slider, label sumber, penjelasan CR, bobot lokal), `app/perbandingan/page.tsx` (kalimat urgensi/fase, plafon dasar vs percobaan, detail saat selisih nol), `app/sensitivitas/page.tsx` (peringkat awal), `components/map/{MapModeToggle,MapLegend,PriorityMapPanel,PriorityMapGIS}.tsx` (label Kesiapan C9/Jarak CCTV, satuan legenda, daftar titik), `components/ResultsNav.tsx`, `components/SiteHeader.tsx` (label menu + halaman aktif), `scripts/ui-check.mjs`, `scripts/ui-workflow.mjs` (+1 tes arah AHP).
+
+**Verifikasi** — `npm run lint` bersih; `npm run scenario-check` dan `npm run parity` lulus; `npm run build` lulus 10 rute. Peramban (`next start -p 3111`): `test:workflow` **21/21** lulus, `test:ui`, `test:scenario`, `test:export` lulus, `test:a11y` 0 pelanggaran. Satu kegagalan awal `waitFor` `.leaflet-container` pada uji mobile tidak terulang (flaky pemuatan chunk); uji tunggal dan run penuh berikutnya lulus.
+
+**Open items** — §4 rencana (foto beranda, dokumentasi per segmen, kamera/thumbnail, batas 5 foto/10 MB) belum ada; §5 penyimpanan IndexedDB dan mode bersama belum; palet usulan §3 belum (terkunci ArtCraft); uji tugas 5 pengguna dan jadwal 8 minggu di luar cakupan sesi.
+
+---
+
 ### 2026-12-01 · Sesi 69 — Commit, merge dengan origin, dan push
 
 **Konteks** — Pekerjaan ArtCraft Light (beranda + 6 layar, `lib/palette.ts`, layar Dashboard/Perbandingan, komponen keputusan & bukti) masih belum ter-commit, sementara `origin/main` sudah lebih maju dengan 7 commit webapp (26 Nov) dari iterasi sebelumnya. Push pertama ditolak karena riwayat bercabang.

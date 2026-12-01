@@ -12,9 +12,9 @@ export function PriorityMap2D({ onSelect }: { onSelect: (id: string) => void }) 
   const { dataset, result, activeMapMode, selectedAltId } = useDSS();
   const [hoveredAltId, setHoveredAltId] = useState<string | null>(null);
 
-  const getNodeColor = (altId: string, rank: number) => {
+  const getNodeColor = (altId: string) => {
     const value = dataset.values[altId];
-    return mapMarkerColor(activeMapMode, rank, value?.c9 ?? 3, value?.kriteria.C7 ?? 200);
+    return mapMarkerColor(activeMapMode, value?.c9 ?? 3, value?.kriteria.C7 ?? 200);
   };
 
   return (
@@ -71,11 +71,12 @@ export function PriorityMap2D({ onSelect }: { onSelect: (id: string) => void }) 
 
         {/* Candidate Segments */}
         {dataset.alternatives.map((alt, idx) => {
+          if (alt.lat === null || alt.lng === null) return null;
           const [cx, cy] = projectLatLngTo2D(alt.lat, alt.lng);
           const rank = result.topsis.rankings[idx] ?? idx + 1;
           const cc = result.topsis.CC[idx] ?? 0.5;
           const radius = Math.round(16 + cc * 10);
-          const color = getNodeColor(alt.id, rank);
+          const color = getNodeColor(alt.id);
           const isSelected = selectedAltId === alt.id;
           const isHovered = hoveredAltId === alt.id;
 
@@ -121,7 +122,7 @@ export function PriorityMap2D({ onSelect }: { onSelect: (id: string) => void }) 
                 strokeWidth="2.5"
               />
 
-              {/* Node ID label */}
+              {/* Nomor peringkat */}
               <text
                 x={cx}
                 y={cy + 4}
@@ -131,7 +132,7 @@ export function PriorityMap2D({ onSelect }: { onSelect: (id: string) => void }) 
                 fontWeight="bold"
                 className="pointer-events-none"
               >
-                {alt.id}
+                {rank}
               </text>
             </g>
           );
@@ -153,7 +154,7 @@ export function PriorityMap2D({ onSelect }: { onSelect: (id: string) => void }) 
                 <p className="text-[13px] font-semibold text-ink">{hoveredAltId} · {alt?.nama_segmen}</p>
                 <p className="text-ink-soft">{alt?.desa} · {alt?.tipe_segmen}</p>
                 <div className="mt-2 space-y-1 border-t border-line-soft pt-1">
-                  <p>Peringkat: <span className="font-semibold" style={{ color: rankColor(rank) }}>#{rank}</span></p>
+                  <p>Peringkat: <span className="font-semibold" style={{ color: rankColor() }}>#{rank}</span></p>
                   <p>Closeness CC: <span className="font-mono font-medium">{cc.toFixed(4)}</span></p>
                   <p>Kelayakan C9: <span className="font-semibold">{c9}/5</span></p>
                   <p>Biaya Titik: <span className="font-medium">Rp {(cost / 1e6).toFixed(1)} Jt</span></p>

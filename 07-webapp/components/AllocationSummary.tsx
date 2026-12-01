@@ -44,7 +44,7 @@ export function AllocationSummary({ allocation, title }: { allocation: PhaseAllo
                 {items.filter((item) => item.fase === phase).map((item) => (
                   <li key={item.alternatif_id}>
                     {item.alternatif_id} · {item.nama_segmen} · {formatMillions(item.biaya_rp)}
-                    {item.warning && <p className="mt-1 text-[11px] text-warn">{item.warning}</p>}
+                    {item.warning && <p className="mt-1 text-sm text-warn">{item.warning}</p>}
                   </li>
                 ))}
               </ul>

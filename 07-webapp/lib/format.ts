@@ -76,3 +76,8 @@ export function formatPhase(phase: number | null): string {
 export function formatMillions(rupiah: number) {
   return "Rp" + fmt(rupiah / 1e6, 1) + " jt";
 }
+
+/** Kesiapan teknis C9 sebagai nilai + arti, mis. "2/5 · Perlu survei". */
+export function c9Status(score: number, min = 3): string {
+  return `${score}/5 · ${score >= min ? "Siap" : "Perlu survei"}`;
+}

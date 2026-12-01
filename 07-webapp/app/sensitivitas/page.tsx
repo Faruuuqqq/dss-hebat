@@ -1,5 +1,6 @@
 "use client";
 
+import { SurveyResultGate } from "../../components/SurveyResultGate";
 import { ResultsNav } from "../../components/ResultsNav";
 
 import React, { useState } from "react";
@@ -9,6 +10,10 @@ import { DATA_COLORS, rankColor } from "../../lib/palette";
 import { summarizeSensitivity } from "../../lib/insights";
 
 export default function SensitivitasPage() {
+  return <SurveyResultGate><SensitivitasPageContent /></SurveyResultGate>;
+}
+
+function SensitivitasPageContent() {
   const { dataset, result } = useDSS();
 
   const criteriaList = [
@@ -196,13 +201,14 @@ export default function SensitivitasPage() {
                       <div className="flex min-w-0 items-center gap-2">
                         <span
                           className="flex h-5 w-5 shrink-0 items-center justify-center text-[10px] font-semibold text-white"
-                          style={{ background: rankColor(newRank) }}
+                          style={{ background: rankColor() }}
                         >
                           {newRank}
                         </span>
                         <span className="truncate text-ink">{alt.id} · {alt.nama_segmen}</span>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
+                        <span className="text-[10px] text-ink-soft">awal #{oldRank}</span>
                         <span className="tnum text-ink">{cc.toFixed(4).replace(".", ",")}</span>
                         <span
                           className={`text-[11px] font-semibold ${
@@ -214,7 +220,7 @@ export default function SensitivitasPage() {
                       </div>
                     </div>
                     <div className="bar">
-                      <span style={{ width: `${Math.round(cc * 100)}%`, background: rankColor(newRank) }} />
+                      <span style={{ width: `${Math.round(cc * 100)}%`, background: rankColor() }} />
                     </div>
                   </div>
                 );

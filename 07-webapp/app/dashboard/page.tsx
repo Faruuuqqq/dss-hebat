@@ -4,10 +4,12 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type Ch
 import Link from "next/link";
 import { AllocationSummary } from "../../components/AllocationSummary";
 import { SegmentDecision } from "../../components/SegmentDecision";
+import { SurveyScenarioControls } from "../../components/SurveyScenarioControls";
+import { SurveyWorkbench } from "../../components/SurveyWorkbench";
 import { SegmentForm } from "../../components/SegmentForm";
 import { MapModeToggle } from "../../components/map/MapModeToggle";
 import { PriorityMapPanel } from "../../components/map/PriorityMapPanel";
-import { download, fmt, formatMillions, formatPhase, presetLabel } from "../../lib/format";
+import { download, fmt, formatMillions, formatPhase } from "../../lib/format";
 import { rankColor } from "../../lib/palette";
 import { parseScenario } from "../../lib/scenario";
 import { useDSS } from "../../lib/store";
@@ -36,7 +38,7 @@ function setViewParam(key: string, value: string) {
 export default function DashboardPage() {
   const {
     dataset, datasetId, setDatasetId, result, selectedAltId, setSelectedAltId, activeMapMode, setActiveMapMode,
-    scenario, discardScenario, importScenario, storageError, hydrated, pickMode, setPickMode, setDraftLatLng,
+    scenario, project, discardScenario, importScenario, storageError, hydrated, pickMode, setPickMode, setDraftLatLng,
   } = useDSS();
   const compact = useSyncExternalStore(subscribeToLayout, () => window.matchMedia(compactMedia).matches, () => false);
   const [panel, setPanel] = useState<Panel>("peta");
@@ -66,6 +68,12 @@ export default function DashboardPage() {
     if (!hasReadLocation.current) {
       hasReadLocation.current = true;
       restoreView();
+      if (window.location.hash === "#ringkasan-fase") {
+        document.getElementById("ringkasan-fase")?.focus();
+      }
+      if (window.location.hash === "#lihat-alasan-lokasi") {
+        document.getElementById("lihat-alasan-lokasi")?.focus();
+      }
     }
     window.addEventListener("popstate", restoreView);
     return () => window.removeEventListener("popstate", restoreView);
@@ -78,6 +86,15 @@ export default function DashboardPage() {
     if (alternatives.some((alternative) => alternative.id === id)) setSelectedAltId(id);
     else selectSegment(topId);
   }, [alternatives, hydrated, selectSegment, setSelectedAltId, topId]);
+
+  function openSegment(id: string) {
+    selectSegment(id);
+    requestAnimationFrame(() => {
+      const heading = document.getElementById("titik-terpilih");
+      heading?.focus({ preventScroll: true });
+      heading?.scrollIntoView({ block: "start" });
+    });
+  }
 
   function activatePanel(next: Panel) {
     setPanel(next);
@@ -99,7 +116,8 @@ export default function DashboardPage() {
     setShowForm(false);
     setPickMode(false);
     setDraftLatLng(null);
-    addButton.current?.focus();
+    if (panel === "peringkat" || !compact) addButton.current?.focus();
+    else tabRefs.current.peta?.focus();
   }
 
   async function handleImport(event: ChangeEvent<HTMLInputElement>) {
@@ -132,27 +150,39 @@ export default function DashboardPage() {
     <div className="frame dashboard-workspace pb-12">
       <header className="flex flex-wrap items-baseline justify-between gap-2 pt-5 sm:pt-7">
         <h1 id="dashboard-title" className="dashboard-title text-balance">Prioritas CCTV Jatinangor</h1>
-        <div className="flex flex-wrap items-center justify-end gap-2 text-[13px]">
-          <span className="chip chip-neutral"><strong className="tnum text-ink">{alternatives.length}</strong> segmen kandidat</span>
-          {cr !== undefined && <Link href="/ahp" className="chip chip-primary" aria-label={`Konsistensi AHP ${fmt(cr)}`}>
-            <span>{result.ahp.mode === "hierarki" ? "CR klaster" : "CR AHP"}</span> <strong className="tnum">{fmt(cr)}</strong>
-          </Link>}
-        </div>
       </header>
+      <SurveyScenarioControls />
 
-      <section aria-label="Ringkasan keputusan" className="decision-strip mt-3">
+      {(!project || project.ready) && <>
+      <section id="ringkasan-fase" tabIndex={-1} aria-label="Ringkasan keputusan" className="decision-strip mt-4">
         <div className="min-w-0">
-          <p className="text-[13px] font-semibold text-ink-soft">
-            [SIMULASI] <span className="font-normal">· {scenario ? "Skenario Saya" : presetLabel(dataset.id)}</span>
-          </p>
-          <h2 className="mt-1.5 text-lg font-semibold text-pretty">
-            {phaseOne.length > 0
-              ? <>Fase 1 · {phaseOne.map(({ alternatif_id }) => alternatif_id).join(", ")}</>
-              : "Belum ada segmen untuk Fase 1"}
-          </h2>
-          <p className="mt-1 text-sm tnum text-ink-soft"><strong className="decision-amount">{formatMillions(phaseOneSpend)}</strong> dari plafon {formatMillions(allocation.plafonPerFase)} per fase</p>
+          <h2 className="headline">Rekomendasi Fase 1</h2>
+          {phaseOne.length > 0 ? (
+            <ul className="phase-picks mt-2">
+              {phaseOne.map(({ alternatif_id, nama_segmen }) => (
+                <li key={alternatif_id}>
+                  <button type="button" onClick={() => openSegment(alternatif_id)}>
+                    <span className="tnum text-ink-soft">{alternatif_id}</span>
+                    <span>{nama_segmen}</span>
+                    <span className="text-primary" aria-hidden="true">↘</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : <p className="mt-2 text-ink-soft">Belum ada lokasi yang masuk fase pertama dengan plafon dan ambang kesiapan saat ini.</p>}
         </div>
-        <Link href="/hasil" className="btn btn-secondary">{phaseOne.length > 0 ? "Buka Anggaran" : "Tinjau alokasi"}</Link>
+        <div className="min-w-0">
+          <dl className="decision-budget tnum">
+            <div><dt>Terpakai</dt><dd className="decision-amount">{formatMillions(phaseOneSpend)}</dd></div>
+            <div><dt>Plafon</dt><dd>{formatMillions(allocation.plafonPerFase)}</dd></div>
+            <div><dt>Sisa plafon</dt><dd>{formatMillions(allocation.remainingBudget[1] ?? allocation.plafonPerFase)}</dd></div>
+          </dl>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href="#rencana-pemasangan" className="btn btn-primary">Lihat rencana pemasangan</a>
+            {project && <a href="#data-survei" className="btn btn-secondary">Edit data dan plafon</a>}
+            <Link href="/perbandingan" className="btn btn-secondary">Coba anggaran lain</Link>
+          </div>
+        </div>
       </section>
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
@@ -167,14 +197,7 @@ export default function DashboardPage() {
           ))}
         </div>
         {addedName && <p role="status" className="text-sm font-semibold text-ok">{addedName} ditambahkan.</p>}
-        <button ref={addButton} type="button" className="btn btn-primary ml-auto" aria-haspopup="dialog"
-          onClick={() => {
-            setAddedName("");
-            if (pickMode) setPickMode(false);
-            else setShowForm(true);
-          }}>
-          {showForm && pickMode ? "Kembali ke form" : "+ Tambah titik"}
-        </button>
+        {pickMode && <button type="button" className="btn btn-secondary ml-auto" onClick={() => setPickMode(false)}>Kembali ke form</button>}
       </div>
       {showForm && (
         <SegmentForm onClose={closeForm} onSave={(id, name) => {
@@ -197,14 +220,19 @@ export default function DashboardPage() {
             <h2 id="heading-peta" tabIndex={-1} className="headline">Peta prioritas segmen</h2>
             <MapModeToggle mode={activeMapMode} onChange={setActiveMapMode} />
           </div>
+          {project && alternatives.some((alt) => alt.lat === null) && <p className="px-3 pt-2 text-sm text-ink-soft">
+            Titik tanpa koordinat tetap ikut dihitung dan dapat dipilih dari Peringkat.
+          </p>}
           <PriorityMapPanel onSelect={selectSegment} />
         </section>
 
         <section id="panel-peringkat" role={compact ? "tabpanel" : undefined} aria-labelledby={compact ? "tab-peringkat" : "heading-peringkat"}
           className={`${visiblePanel === "peringkat" ? "" : "hidden lg:block"} workspace-ranking`}>
           <div className="workspace-heading">
-            <h2 id="heading-peringkat" className="headline">Peringkat urgensi</h2>
-            <span className="score-column-label">Skor TOPSIS</span>
+            <div><h2 id="heading-peringkat" className="headline">Peringkat urgensi</h2><p className="text-sm text-ink-soft">{alternatives.length} segmen kandidat · Skor 0–1</p></div>
+            {project ? <a href="#data-survei" className="btn btn-quiet">Data survei</a> :
+              <button ref={addButton} type="button" className="btn btn-secondary" aria-haspopup="dialog"
+                onClick={() => { setAddedName(""); setShowForm(true); }}>Tambah titik</button>}
           </div>
           <ol className="ranking-list" aria-label="Peringkat segmen TOPSIS">
             {result.topsis.sortedIndices.map((index) => {
@@ -217,13 +245,13 @@ export default function DashboardPage() {
                 <li key={alt.id}>
                   <button type="button" className={`ranking-row ${selected ? "row-selected" : ""}`}
                     aria-label={`${alt.id} ${alt.nama_segmen}, peringkat ${rank}, ${formatPhase(item?.fase ?? null)}`}
-                    aria-pressed={selected} onClick={() => selectSegment(alt.id)}>
-                    <span className="ranking-position" style={{ color: rankColor(rank) }}>{rank}</span>
+                    aria-pressed={selected} onClick={() => compact ? openSegment(alt.id) : selectSegment(alt.id)}>
+                    <span className="ranking-position" style={{ color: rankColor() }}>{rank}</span>
                     <span className="min-w-0 break-words text-left">
                       <strong>{alt.id} · {alt.nama_segmen}</strong>
-                      <span className="block text-xs text-ink-soft">{formatPhase(item?.fase ?? null)}{selected ? " · Terpilih" : ""}</span>
+                      <span className="block text-xs text-ink-soft">{item?.fase === 1 ? "Masuk fase 1" : formatPhase(item?.fase ?? null)}{selected ? " · Sedang dilihat" : ""}</span>
                     </span>
-                    <span className="ranking-score tnum">{fmt(cc)}</span>
+                    <span className="ranking-score tnum" title={fmt(cc)}>{fmt(cc, 3)}</span>
                   </button>
                 </li>
               );
@@ -232,28 +260,27 @@ export default function DashboardPage() {
         </section>
 
         <div className="workspace-selection">
-          <SegmentDecision compact />
+          <SegmentDecision compact panel={visiblePanel} />
         </div>
       </div>
 
-      <div className="mt-5">
+      <div className="mt-5" id="rencana-pemasangan">
         <AllocationSummary allocation={result.allocation} title="Rencana pemasangan bertahap" />
       </div>
 
-      <section aria-labelledby="kelola-skenario" className="mt-5 border border-line bg-ground p-4 sm:p-6">
-        <h2 id="kelola-skenario" className="headline">Kelola skenario</h2>
-        <p role="status" className="mt-1 text-sm font-semibold">
-          {scenario ? `Skenario Saya aktif · ${alternatives.length} segmen kandidat` : "Preset acuan terkunci"}
-        </p>
-        <p className="mt-1 text-sm text-ink-soft">
-          {scenario ? "Hasil skenario dihitung dari nilai aktif, sehingga tidak identik dengan angka acuan paper." :
-            "Menambah titik hanya mengubah salinan skenario; angka acuan paper tetap utuh."}
-        </p>
+      </>}
+      {project && <SurveyWorkbench key={project.id} />}
+      {!project && <section aria-labelledby="kelola-skenario" className="mt-5 border border-line bg-ground p-4 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="kelola-skenario" className="headline">Kelola skenario</h2>
+          {cr !== undefined && <Link href="/ahp" className="text-sm text-primary underline underline-offset-4" aria-label={`Konsistensi AHP ${fmt(cr)}`}>
+            Konsistensi AHP · <span className="tnum">{fmt(cr)}</span>
+          </Link>}
+        </div>
         {!scenario ? <div className="mt-4 border-t border-line pt-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="min-w-0">
               <label htmlFor="dataset-preset-select" className="text-sm font-semibold">Dataset acuan</label>
-              <p className="mt-1 max-w-2xl text-xs text-ink-soft">Pilih basis angka sebelum membuat Skenario Saya. Pilihan ini hanya mengganti dataset acuan; tidak mengubah paper atau data sumber.</p>
             </div>
             <select id="dataset-preset-select" aria-label="Dataset acuan" value={datasetId}
               onChange={(event) => setDatasetId(event.target.value)} className="input preset-select">
@@ -261,11 +288,7 @@ export default function DashboardPage() {
               <option value="naskah_uts">Acuan Naskah UTS · datar 8×8</option>
             </select>
           </div>
-          <div className="mt-3 grid gap-2 text-xs text-ink-soft sm:grid-cols-2">
-            <p><strong className="text-ink">Ilustratif</strong> · contoh aplikasi dengan AHP hierarki dan data demo dari spreadsheet.</p>
-            <p><strong className="text-ink">Acuan Naskah UTS</strong> · model AHP datar 8×8 untuk mencocokkan angka paper.</p>
-          </div>
-        </div> : <p className="mt-3 text-xs text-ink-soft">Preset tidak ditampilkan di header karena Skenario Saya sedang aktif. Hapus skenario untuk memilih dataset acuan lain.</p>}
+        </div> : null}
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <label className="btn btn-quiet focus-within:outline focus-within:outline-2 focus-within:outline-accent">
             Impor JSON
@@ -283,7 +306,7 @@ export default function DashboardPage() {
         </div>
         {notice && <p role={notice.error ? "alert" : "status"} className="mt-3 text-sm">{notice.message}</p>}
         {storageError && <p role="alert" className="mt-3 text-sm text-danger">{storageError}</p>}
-      </section>
+      </section>}
     </div>
   );
 }

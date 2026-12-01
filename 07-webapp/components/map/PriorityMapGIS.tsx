@@ -7,7 +7,7 @@ import { MAP_BOUNDS } from "../../lib/map-projection";
 import cctvEksistingData from "../../data/cctv-eksisting.sim.json";
 import jalanData from "../../data/jalan.sim.json";
 import referensiRiilData from "../../data/referensi.riil.json";
-import { fmt, formatMillions, formatPhase } from "../../lib/format";
+import { c9Status, fmt, formatMillions, formatPhase } from "../../lib/format";
 import { DATA_COLORS, mapMarkerColor } from "../../lib/palette";
 import { MapLegend } from "./MapLegend";
 
@@ -58,7 +58,7 @@ const CAMPUS_CORE_BOUNDS: L.LatLngBoundsExpression = [
   [-6.9315, 107.7798],
 ];
 
-export function PriorityMapGIS({ onSelect }: { onSelect: (id: string) => void }) {
+export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: string) => void; onOpenSchematic: () => void }) {
   const {
     dataset,
     result,
@@ -83,7 +83,7 @@ export function PriorityMapGIS({ onSelect }: { onSelect: (id: string) => void })
   const revealSelection = useEffectEvent(() => {
     const map = mapRef.current;
     const alt = dataset.alternatives.find((item) => item.id === selectedAltId);
-    if (!map || !alt) return;
+    if (!map || !alt || alt.lat === null || alt.lng === null) return;
     if (!map.getContainer().clientWidth) {
       pendingPan.current = true;
       return;
@@ -102,9 +102,9 @@ export function PriorityMapGIS({ onSelect }: { onSelect: (id: string) => void })
     }
   });
 
-  const getNodeColor = useCallback((altId: string, rank: number) => {
+  const getNodeColor = useCallback((altId: string) => {
     const value = dataset.values[altId];
-    return mapMarkerColor(activeMapMode, rank, value?.c9 ?? 3, value?.kriteria.C7 ?? 200);
+    return mapMarkerColor(activeMapMode, value?.c9 ?? 3, value?.kriteria.C7 ?? 200);
   }, [activeMapMode, dataset.values]);
 
   function handleResetBounds() {
@@ -203,7 +203,8 @@ export function PriorityMapGIS({ onSelect }: { onSelect: (id: string) => void })
   // Effect #3: Re-render Vector Overlays (Roads, Coverage Buffers, Existing CCTV, Candidate Markers)
   useEffect(() => {
     const group = overlayGroupRef.current;
-    if (!group) return;
+    const map = mapRef.current;
+    if (!group || !map) return;
 
     group.clearLayers();
     candidates.current.clear();
@@ -341,11 +342,12 @@ export function PriorityMapGIS({ onSelect }: { onSelect: (id: string) => void })
 
     // Penanda kandidat bertahan saat pilihan berubah, termasuk ketika sedang difokuskan.
     dataset.alternatives.forEach((alt, idx) => {
+      if (alt.lat === null || alt.lng === null) return;
       const rank = result.topsis.rankings[idx];
       const cc = result.topsis.CC[idx];
       const value = dataset.values[alt.id];
       const item = result.allocation.items.find((entry) => entry.alternatif_id === alt.id);
-      const color = getNodeColor(alt.id, rank);
+      const color = getNodeColor(alt.id);
 
       if (showBuffer) {
         L.circle([alt.lat, alt.lng], {
@@ -359,17 +361,17 @@ export function PriorityMapGIS({ onSelect }: { onSelect: (id: string) => void })
       }
 
       const icon = L.divIcon({
-        className: "dss-gis-marker",
+        className: "dss-gis-marker candidate-marker",
         iconSize: [44, 44],
         iconAnchor: [22, 22],
         popupAnchor: [0, -22],
         html: `
-          <svg width="44" height="44" viewBox="0 0 44 44" aria-hidden="true">
+          <svg width="44" height="44" viewBox="0 0 44 44" class="candidate-pin" aria-hidden="true">
+            <line x1="22" y1="22" x2="22" y2="22" stroke="${DATA_COLORS.ink}" stroke-width="1.5"/>
             <circle class="candidate-selection-ring" cx="22" cy="22" r="19" fill="none" stroke="${color}" stroke-width="2" stroke-dasharray="4 2"/>
             <circle cx="22" cy="22" r="14.5" fill="${color}" stroke="${DATA_COLORS.paperRaised}" stroke-width="2.5"/>
-            <text x="22" y="26" text-anchor="middle" fill="${DATA_COLORS.paperRaised}" font-size="11" font-weight="800">${alt.id}</text>
-          </svg>
-          <span class="candidate-rank" aria-hidden="true">#${rank}</span>`,
+            <text x="22" y="26" text-anchor="middle" fill="${DATA_COLORS.paperRaised}" font-size="13" font-weight="800">${rank}</text>
+          </svg>`,
       });
       const name = alt.id + " · " + alt.nama_segmen;
       const marker = L.marker([alt.lat, alt.lng], { icon, title: name, alt: name, keyboard: true });
@@ -380,11 +382,11 @@ export function PriorityMapGIS({ onSelect }: { onSelect: (id: string) => void })
       const info = document.createElement("p");
       info.textContent = `Peringkat ${rank} · CC ${fmt(cc)} · ${formatPhase(item?.fase ?? null)}`;
       const technical = document.createElement("p");
-      technical.textContent = `C9 ${value.c9}/5 · C7 ${value.kriteria.C7} m · ${formatMillions(value.biaya_rp)}`;
+      technical.textContent = `Kesiapan C9 ${c9Status(value.c9)} · Jarak CCTV ${value.kriteria.C7} m · ${formatMillions(value.biaya_rp)}`;
       popup.append(heading, info, technical);
 
       marker.on("click", () => activateMarker(alt.id, marker.getLatLng()));
-      marker.bindTooltip(popup, { direction: "top", offset: L.point(0, -14) });
+      marker.bindTooltip(popup, { className: "candidate-tooltip", direction: "top", offset: L.point(0, -14) });
       marker.on("add", () => {
         const element = marker.getElement();
         element?.setAttribute("aria-label", name);
@@ -402,6 +404,39 @@ export function PriorityMapGIS({ onSelect }: { onSelect: (id: string) => void })
       candidates.current.set(alt.id, { marker, rank });
     });
 
+    function separateCandidates() {
+      if (!map) return;
+      const occupied: L.Point[] = [];
+      const ranked = [...candidates.current.values()].sort((a, b) => a.rank - b.rank);
+      for (const { marker } of ranked) {
+        const element = marker.getElement();
+        if (!element) continue;
+        const point = map.latLngToLayerPoint(marker.getLatLng());
+        let offset = L.point(0, 0);
+        const free = (position: L.Point) => occupied.every((other) => position.distanceTo(other) >= 42);
+        if (!free(point)) {
+          for (let step = 0; step < 32; step += 1) {
+            const angle = (step % 8) * Math.PI / 4;
+            const radius = (Math.floor(step / 8) + 1) * 42;
+            const trial = L.point(Math.round(Math.cos(angle) * radius), Math.round(Math.sin(angle) * radius));
+            if (free(point.add(trial))) {
+              offset = trial;
+              break;
+            }
+          }
+        }
+        occupied.push(point.add(offset));
+        element.style.setProperty("--pin-x", `${offset.x}px`);
+        element.style.setProperty("--pin-y", `${offset.y}px`);
+        const line = element.querySelector(".candidate-pin line");
+        line?.setAttribute("x2", String(22 - offset.x));
+        line?.setAttribute("y2", String(22 - offset.y));
+      }
+    }
+
+    separateCandidates();
+    map.on("zoomend", separateCandidates);
+
     // 4) Pin draf segmen baru (hasil klik peta)
     if (draftLatLng) {
       L.circleMarker(draftLatLng, {
@@ -413,6 +448,7 @@ export function PriorityMapGIS({ onSelect }: { onSelect: (id: string) => void })
         interactive: false,
       }).addTo(group);
     }
+    return () => { map.off("zoomend", separateCandidates); };
   }, [dataset, result, showBuffer, getNodeColor, draftLatLng]);
 
   useEffect(() => {
@@ -430,8 +466,35 @@ export function PriorityMapGIS({ onSelect }: { onSelect: (id: string) => void })
 
   return (
       <div className="space-y-2">
+      {/* Kanvas peta */}
+      <div
+        className={`relative w-full overflow-hidden border border-line ${
+          basemap === "minimalis" ? "dss-map-muted" : ""
+        }`}
+      >
+        <div
+          ref={mapContainerRef}
+          className={`h-[280px] w-full sm:h-[320px] lg:h-[500px] ${pickMode ? "cursor-crosshair" : ""}`}
+          role="region"
+          aria-label="Peta GIS Interaktif Prioritas CCTV Jatinangor"
+        />
+
+        {pickMode && (
+          <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 border border-line bg-ink px-4 py-2 text-[11px] font-medium text-ground sm:right-auto">
+            Klik peta untuk menaruh koordinat segmen baru.
+          </div>
+        )}
+
+      </div>
+      {tileUnavailable && basemap !== "offline" && (
+        <div className="flex flex-wrap items-center gap-2">
+          <p role="status" className="text-sm text-ink-soft">Peta dasar belum tersedia.</p>
+          <button type="button" className="btn btn-secondary" onClick={onOpenSchematic}>Buka peta skematik</button>
+        </div>
+      )}
+
       <details className="map-options">
-        <summary>Pengaturan peta</summary>
+        <summary>Lapisan peta</summary>
         <div className="flex flex-wrap gap-2 py-2">
           {([
             ["minimalis", "OSM DSS"],
@@ -448,31 +511,19 @@ export function PriorityMapGIS({ onSelect }: { onSelect: (id: string) => void })
         </div>
       </details>
 
-      {/* Kanvas peta */}
-      <div
-        className={`relative w-full overflow-hidden border border-line ${
-          basemap === "minimalis" ? "dss-map-muted" : ""
-        }`}
-      >
-        <div
-          ref={mapContainerRef}
-          className={`h-[280px] w-full sm:h-[320px] md:h-[340px] ${pickMode ? "cursor-crosshair" : ""}`}
-          role="region"
-          aria-label="Peta GIS Interaktif Prioritas CCTV Jatinangor"
-        />
-
-        {pickMode && (
-          <div className="pointer-events-none absolute bottom-3 left-3 right-3 z-20 border border-line bg-ink px-4 py-2 text-[11px] font-medium text-ground sm:right-auto">
-            Klik peta untuk menaruh koordinat segmen baru.
-          </div>
-        )}
-
-      </div>
-      {tileUnavailable && basemap !== "offline" && (
-        <p role="status" className="text-[13px] text-ink-soft">Peta dasar belum tersedia. Gunakan 2D Skematik atau pilih segmen dari Peringkat.</p>
-      )}
-
       <MapLegend gis buffer={showBuffer} />
+
+      <div className="border-t border-line pt-2">
+        <p className="text-[11px] font-medium text-ink-soft">Cari titik di peta</p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {dataset.alternatives.map((alt) => (
+            <button key={alt.id} type="button" className={`map-btn ${alt.id === selectedAltId ? "is-active" : ""}`}
+              aria-pressed={alt.id === selectedAltId} onClick={() => onSelect(alt.id)}>
+              {alt.id} · {alt.nama_segmen}
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

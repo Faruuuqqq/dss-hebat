@@ -1,5 +1,6 @@
 "use client";
 
+import { SurveyResultGate } from "../../components/SurveyResultGate";
 import { ResultsNav } from "../../components/ResultsNav";
 
 import Link from "next/link";
@@ -7,6 +8,7 @@ import { useMemo, useState } from "react";
 import { NumberCell } from "../../components/NumberCell";
 import { solveDataset, type AllocationItem, type PhaseAllocationResult } from "../../lib/engine/index";
 import { fmt, formatPhase, presetLabel } from "../../lib/format";
+import { criterionBounds } from "../../lib/scenario";
 import { useDSS } from "../../lib/store";
 import { compareAllocationItems, type AllocationDelta } from "../../lib/insights";
 
@@ -47,14 +49,21 @@ function DeltaCell({ delta }: { delta: AllocationDelta }) {
 }
 
 export default function ComparisonPage() {
-  const { baselineDataset, dataset, result, scenario, plafonPerFase } = useDSS();
+  return <SurveyResultGate><ComparisonPageContent /></SurveyResultGate>;
+}
+
+function ComparisonPageContent() {
+  const { baselineDataset, dataset, result, scenario, plafonPerFase, persistScenarioValues, hydrated, project } = useDSS();
   const [testBudget, setTestBudget] = useState<{ preset: string; rupiah: number }>();
+  const [savedBudget, setSavedBudget] = useState<number>();
+  const [saveFailed, setSaveFailed] = useState(false);
   const budget = testBudget?.preset === dataset.id ? testBudget.rupiah : plafonPerFase;
   const baseline = useMemo(() => solveDataset(baselineDataset), [baselineDataset]);
   const simulation = useMemo(() => budget === plafonPerFase ? result : solveDataset({
     ...dataset,
     overrides: { ...dataset.overrides, plafonPerFase: budget },
   }), [budget, dataset, plafonPerFase, result]);
+  const phaseChanges = compareAllocationItems(result.allocation.items, simulation.allocation.items).filter((delta) => delta.phaseChanged);
   const baselineItems = new Map(baseline.allocation.items.map((item) => [item.alternatif_id, item]));
   const simulationItems = new Map(simulation.allocation.items.map((item) => [item.alternatif_id, item]));
   const ids = new Set([...simulationItems.keys(), ...baselineItems.keys()]);
@@ -94,8 +103,7 @@ export default function ComparisonPage() {
             <NumberCell
               id="comparison-budget"
               label="Plafon simulasi per fase (Rp)"
-              min={0}
-              max={Number.MAX_SAFE_INTEGER}
+              {...criterionBounds("RAB")}
               value={budget}
               onCommit={(value) => setTestBudget({ preset: dataset.id, rupiah: Math.round(value) })}
               className="tnum"
@@ -111,20 +119,41 @@ export default function ComparisonPage() {
             </button>
           )}
         </div>
-        <p className="text-[11px] text-ink-soft">Pengaturan ini hanya dipakai di halaman perbandingan.</p>
+        <p className="text-sm text-ink-soft">Plafon aktif Rp{fmt(plafonPerFase, 0)} · Percobaan Rp{fmt(budget, 0)}</p>
+        {phaseChanges.length > 0 ? <ul aria-label="Perpindahan fase dari skenario aktif" className="divide-y divide-line border-y border-line">
+          {phaseChanges.map((delta) => <li key={delta.alternatifId} className="py-2 text-sm">
+            <strong>{delta.namaSegmen}</strong> · {formatPhase(delta.phaseBefore ?? null)} → {formatPhase(delta.phaseAfter ?? null)}
+          </li>)}
+        </ul> : <p className="text-sm">Tidak ada perpindahan fase dari rencana aktif.</p>}
+        <div className="flex flex-wrap gap-2">
+          {project ? <Link href="/dashboard#data-survei" className="btn btn-secondary">Ubah plafon di data survei</Link> : <>
+          <button type="button" className="btn btn-primary" disabled={!hydrated || (Boolean(scenario) && budget === plafonPerFase)}
+            onClick={() => {
+              const saved = persistScenarioValues({}, budget);
+              setSaveFailed(!saved);
+              setSavedBudget(saved ? budget : undefined);
+            }}>{saveFailed ? "Coba simpan lagi" : scenario ? "Perbarui Skenario Saya" : "Simpan sebagai skenario"}</button>
+          {scenario && <Link href="/dashboard" className="btn btn-secondary">Buka Skenario Saya</Link>}
+          </>}
+        </div>
+        {saveFailed && <p role="alert" className="text-danger">Gagal menyimpan di perangkat ini. Percobaan masih tersedia.</p>}
+        {savedBudget === budget && savedBudget === plafonPerFase && <p role="status" className="text-ok">Tersimpan di perangkat ini.</p>}
       </section>
 
       <div className="mt-5 grid gap-px border border-line bg-line sm:grid-cols-2">
         <ComparisonTotals title={"Acuan · " + baselineName} allocation={baseline.allocation} />
-        <ComparisonTotals title={scenario ? "Simulasi · Skenario Saya" : "Simulasi · Data aktif"} allocation={simulation.allocation} />
+        <ComparisonTotals title={project ? `Simulasi · ${project.name}` : scenario ? "Simulasi · Skenario Saya" : "Simulasi · Data aktif"} allocation={simulation.allocation} />
       </div>
 
       <section aria-labelledby="comparison-results" className="mt-5 border border-line bg-ground p-4 sm:p-6">
         <h2 id="comparison-results" className="headline text-ink">Perubahan peringkat dan fase</h2>
         <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">
-          {sameRanks ? "Urutan peringkat tetap." : sameSegments ? "Urutan peringkat berubah."
+          {sameRanks ? "Urutan urgensi tetap." : sameSegments ? "Urutan urgensi berubah."
             : "Daftar segmen berbeda. TOPSIS menormalisasi masing-masing daftar secara terpisah."}
-          {" "}{changedPhases} segmen mengalami perubahan alokasi di antara segmen yang ada di kedua daftar.
+          {" "}{changedPhases === 0 ? "Tidak ada segmen yang berpindah fase." : `${changedPhases} segmen berpindah fase.`}
+        </p>
+        <p className="mt-1 text-[11px] text-ink-soft">
+          Dasar: plafon Rp{fmt(baseline.allocation.plafonPerFase, 0)} per fase · Percobaan: plafon Rp{fmt(simulation.allocation.plafonPerFase, 0)} per fase
         </p>
 
         <div className="mt-4 grid gap-px border border-line bg-line sm:grid-cols-4">
@@ -134,7 +163,9 @@ export default function ComparisonPage() {
           <div className="bg-sunken p-3"><p className="text-[10px] uppercase tracking-[0.08em] text-ink-soft">Segmen baru/hilang</p><p className="mt-1 text-lg font-semibold tabular-nums text-ink">{changedDeltas.filter((delta) => delta.status === "added" || delta.status === "removed").length}</p></div>
         </div>
 
-        <div className="mt-4 overflow-hidden border border-line">
+        <details className="mt-4" open={changedDeltas.length > 0}>
+          <summary className="cursor-pointer text-[12px] font-semibold text-primary">Lihat rincian per segmen</summary>
+          <div className="mt-2 overflow-hidden border border-line">
           <table className="data-table w-full table-fixed border-collapse text-left">
             <thead>
               <tr>
@@ -167,7 +198,8 @@ export default function ComparisonPage() {
               })}
             </tbody>
           </table>
-        </div>
+          </div>
+        </details>
       </section>
 
       <Link href="/hasil" className="btn btn-ghost btn-sm mt-4 -ml-2">

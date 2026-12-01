@@ -31,7 +31,7 @@ test("Beranda menunjukkan contoh simulasi dan navbar memuat empat tujuan", async
   const page = await openPage(t, "/");
   const mainNav = page.getByRole("navigation", { name: "Navigasi utama" });
   assert.deepEqual(await mainNav.getByRole("link").allTextContents(), ["Dashboard", "Data Kriteria", "Pembobotan", "Hasil"]);
-  assert.match(await page.getByRole("region", { name: "Contoh keputusan" }).innerText(), /Simulasi Naskah UTS[\s\S]*14,0[\s\S]*A3[\s\S]*A1/);
+  assert.match(await page.getByRole("region", { name: "Contoh keputusan" }).innerText(), /Dataset Ilustratif[\s\S]*14,0[\s\S]*A3[\s\S]*A1/);
   await page.getByRole("link", { name: "Buka Dashboard" }).first().click();
   await page.waitForURL("**/dashboard");
   assert.match(await page.getByRole("region", { name: "Ringkasan keputusan" }).innerText(), /Fase 1[\s\S]*A3[\s\S]*A1[\s\S]*14,0[\s\S]*15,0/);
@@ -44,15 +44,15 @@ test("Beranda menunjukkan contoh simulasi dan navbar memuat empat tujuan", async
 test("navigasi Hasil mempertahankan URL dan plafon aktif", async (t) => {
   const page = await openPage(t, "/hasil");
   const nav = page.getByRole("navigation", { name: "Bagian hasil" });
-  assert.equal(await nav.getByRole("link", {name: "Prioritas & Anggaran"}).getAttribute("aria-current", {timeout: 3000}), "page");
+  assert.equal(await nav.getByRole("link", {name: "Prioritas & anggaran"}).getAttribute("aria-current"), "page");
   await page.getByLabel("Plafon per fase dalam Rupiah").fill("8000000");
-  await nav.getByRole("link", {name: "Bandingkan"}).click();
+  await nav.getByRole("link", {name: "Bandingkan skenario"}).click();
   await page.waitForURL("**/perbandingan");
-  await nav.getByRole("link", {name: "Sensitivitas"}).click();
+  await nav.getByRole("link", {name: "Uji sensitivitas"}).click();
   await page.waitForURL("**/sensitivitas");
   await page.goBack();
-  assert.equal(await nav.getByRole("link", {name: "Bandingkan"}).getAttribute("aria-current"), "page");
-  await nav.getByRole("link", {name: "Prioritas & Anggaran"}).click();
+  assert.equal(await nav.getByRole("link", {name: "Bandingkan skenario"}).getAttribute("aria-current"), "page");
+  await nav.getByRole("link", {name: "Prioritas & anggaran"}).click();
   assert.equal(await page.getByLabel("Plafon per fase dalam Rupiah").inputValue(), "8000000");
 });
 
@@ -186,7 +186,7 @@ test("cadangan JSON bisa dipulihkan pada browser baru dan data rusak tidak menim
 test("membatalkan hapus skenario menjaga skenario yang tersimpan", async (t) => {
   const page = await openPage(t, "/kriteria");
   await page.getByRole("button", { name: "Simpan sebagai skenario" }).click();
-  await page.getByRole("link", { name: "Dashboard" }).click();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await page.waitForURL("**/dashboard");
   let confirmed = false;
   page.once("dialog", async (dialog) => { confirmed = true; await dialog.dismiss(); });
@@ -199,7 +199,7 @@ test("membatalkan hapus skenario menjaga skenario yang tersimpan", async (t) => 
 test("ekspor CSV mempertahankan nama segmen dengan kutip, koma, dan pagar", async (t) => {
   const page = await openPage(t, "/kriteria");
   await page.getByRole("button", { name: "Simpan sebagai skenario" }).click();
-  await page.getByRole("link", { name: "Dashboard" }).click();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   page.once("dialog", (dialog) => dialog.accept());
   const alternatives = preset.alternatives.map((alt) => alt.id === "A3" ? { ...alt, nama_segmen: 'Gang "Utara", #1' } : alt);
   await page.locator('input[accept*=".json"]').setInputFiles(scenarioFile({ alternatives }));
@@ -271,12 +271,27 @@ test("semua fase dan alasan tidak dialokasikan tampil di Hasil dan Dashboard", a
   await budget.fill("8000000");
   const hasil = page.getByRole("heading", { name: /Alokasi bertahap/ }).locator("..");
   assert.match(await hasil.innerText(), /Fase 5[\s\S]*A5/i);
-  await page.getByRole("link", { name: "Dashboard" }).click();
+  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   const dashboard = page.getByRole("heading", { name: /Rencana pemasangan bertahap/i }).locator("..");
   assert.match(await dashboard.innerText(), /Fase 5[\s\S]*A5/i);
   await page.getByRole("link", { name: "Hasil", exact: true }).click();
   await budget.fill("6000000");
   assert.match(await hasil.innerText(), /Tidak dialokasikan[\s\S]*A3[\s\S]*melebihi plafon/i);
+});
+
+test("AHP menulis arah perbandingan sesuai label slider", async (t) => {
+  const page = await openPage(t, "/ahp");
+  await page.getByRole("tab", { name: /G1/ }).click();
+  const slider = page.getByRole("slider", { name: /Saaty antara Risiko dan Paparan Aktivitas/i });
+  // Nilai 1 pada slider berarti Paparan dua kali lebih penting daripada Risiko.
+  await slider.focus();
+  await page.keyboard.press("Home");
+  for (let i = 0; i < 9; i++) await page.keyboard.press("ArrowRight");
+  await page.getByText("Paparan Aktivitas lebih penting, skala 2").waitFor();
+  const paparan = page.getByRole("row", { name: /^Paparan/ });
+  const risiko = page.getByRole("row", { name: /^Risiko/ });
+  assert.equal((await paparan.getByRole("cell").nth(0).innerText()).trim(), "2,00");
+  assert.equal((await risiko.getByRole("cell").nth(1).innerText()).trim(), "0,50");
 });
 
 test("perubahan kriteria dapat disimpan sebagai skenario dan pulih setelah muat ulang", async (t) => {
@@ -348,24 +363,25 @@ test("alasan prioritas mengikuti titik peta dan pilihan hasil", async (t) => {
   assert.equal(await page.getByRole("button", { name: /A4 Gang Cipacing/ }).getAttribute("aria-pressed"), "true");
 
   await page.getByRole("link", { name: "Lihat rincian alasan" }).click();
-  await page.waitForURL("**/hasil");
-  const detail = page.getByRole("region", { name: "Mengapa titik ini diprioritaskan?" });
+  await page.waitForURL("**/hasil?segmen=A4");
+  const detail = page.getByRole("region", { name: /Mengapa A4 ada di peringkat/ });
   assert.match(await detail.innerText(), /A4 · Gang Cipacing/);
   assert.match(await detail.innerText(), /C1[\s\S]+Bobot|Bobot[\s\S]+C1/i);
-  await page.getByRole("link", { name: "Jelaskan A4" }).click();
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "alasan-prioritas-title");
+  await page.getByRole("link", { name: "Lihat alasan A4" }).click();
   assert.match(await detail.innerText(), /A4 · Gang Cipacing[\s\S]+Fase 2[\s\S]+C9/i);
 });
 
 test("bandingkan skenario menguji plafon tanpa mengubah data aktif", async (t) => {
   const page = await openPage(t, "/dashboard");
   await page.getByRole("link", { name: "Hasil", exact: true }).click();
-  const compare = page.getByRole("navigation", { name: "Bagian hasil" }).getByRole("link", { name: "Bandingkan" });
+  const compare = page.getByRole("navigation", { name: "Bagian hasil" }).getByRole("link", { name: "Bandingkan skenario" });
   await compare.click();
   await page.getByLabel("Plafon simulasi per fase (Rp)").fill("8000000");
   const row = page.getByRole("row", { name: /A5.*Cileles/i });
   assert.match(await row.innerText(), /0,1397[\s\S]+Fase 3[\s\S]+0,1397[\s\S]+Fase 5/i);
-  assert.match(await page.locator("main").innerText(), /Urutan peringkat tetap/i);
-  await page.getByRole("navigation", { name: "Bagian hasil" }).getByRole("link", { name: "Prioritas & Anggaran" }).click();
+  assert.match(await page.locator("main").innerText(), /Urutan urgensi tetap/i);
+  await page.getByRole("navigation", { name: "Bagian hasil" }).getByRole("link", { name: "Prioritas & anggaran" }).click();
   assert.equal(await page.getByLabel("Plafon per fase dalam Rupiah").inputValue(), "15000000");
 });
 
