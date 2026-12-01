@@ -1672,7 +1672,7 @@ body:has(.landing) .skip-link {
   --atlas-active: var(--bg);
   position: relative;
   min-width: 0;
-  min-height: 275px;
+  min-height: 300px;
   isolation: isolate;
   overflow: hidden;
   background: var(--ink);
@@ -1768,11 +1768,18 @@ body:has(.landing) .skip-link {
 .landing-rank, .landing-cost { font-variant-numeric: tabular-nums; color: var(--muted); }
 .landing-rank { font-weight: 700; }
 .landing-details { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; font-weight: 650; color: var(--accent-ink); text-decoration: underline; text-underline-offset: .24em; }
-.landing-method { display: grid; gap: 22px; margin-top: clamp(32px, 5vw, 64px); padding-block: clamp(25px, 4vw, 48px); border-top: 1px solid var(--line); }
+.landing-method { display: grid; gap: 24px; padding-block: clamp(26px, 4.5vw, 52px); border-top: 1px solid var(--line); }
+.landing-method h2 {
+  font-family: var(--font-display-stack);
+  font-size: clamp(1.45rem, 2.3vw, 2.05rem);
+  line-height: 1.08;
+  font-weight: 650;
+  letter-spacing: -.035em;
+}
 .landing-method ol { display: grid; gap: 18px; padding-inline-start: 1.35rem; list-style: decimal; }
 .landing-method li { padding-inline-start: .2rem; }
 .landing-method li::marker { color: var(--accent-ink); font-weight: 700; }
-.landing-method li p, .landing-draft p { margin-top: 6px; max-width: 36ch; color: var(--ink); }
+.landing-method li p, .landing-draft p { margin-top: 6px; max-width: 36ch; font-size: .875rem; line-height: 1.55; color: var(--ink-soft); }
 
 .landing-section {
   border-top: 1px solid var(--line);
@@ -1868,7 +1875,7 @@ body:has(.landing) .skip-link {
 @media (min-width: 768px) {
   .landing-board { grid-template-columns: minmax(0, 1.45fr) minmax(18rem, 1fr); }
   .landing-atlas { min-height: 375px; }
-  .landing-method ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+  .landing-method ol { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 28px; }
   .landing-stats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .landing-clusters-grid,
   .landing-paths-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1879,7 +1886,8 @@ body:has(.landing) .skip-link {
   .landing-split { grid-template-columns: minmax(0, .95fr) minmax(0, 1.35fr); align-items: start; }
 }
 @media (min-width: 1100px) {
-  .landing-method { grid-template-columns: minmax(0, .75fr) minmax(0, 2fr); }
+  .landing-method { grid-template-columns: minmax(0, .65fr) minmax(0, 2.35fr); }
+  .landing-method ol { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
   .landing-clusters-grid,
   .landing-paths-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }

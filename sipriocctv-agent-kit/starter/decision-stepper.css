@@ -1,0 +1,14 @@
+/* Scoped, inherits existing ArtCraft colors and typography. Replace color variables
+   with repo tokens after inspection; no independent data color palette. */
+.dss-stepper{margin-block:1rem;min-width:0;color:inherit}
+.dss-stepper-caption{margin:0 0 .5rem;font-size:.875rem}
+.dss-stepper ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;margin:0;list-style:none;gap:.5rem}
+.dss-stepper li{min-width:0}
+.dss-stepper a{display:flex;align-items:center;gap:.625rem;padding:.625rem;min-height:44px;border:1px solid currentColor;color:inherit;text-decoration:none;height:100%;box-sizing:border-box}
+.dss-stepper a[aria-current=step]{outline:2px solid currentColor;outline-offset:-3px}
+.dss-stepper a:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+.dss-stepper strong,.dss-stepper small{display:block;overflow-wrap:anywhere}
+.dss-stepper small{font-size:.75rem;margin-top:.125rem}
+.dss-step-number{font-variant-numeric:tabular-nums;flex:0 0 auto;width:1.75rem;height:1.75rem;border:1px solid currentColor;display:grid;place-items:center}
+@media(max-width:767px){.dss-stepper ol{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:340px){.dss-stepper ol{grid-template-columns:1fr}}

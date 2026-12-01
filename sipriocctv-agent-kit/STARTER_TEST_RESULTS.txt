@@ -1,0 +1,85 @@
+TAP version 13
+# (node:551) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: reference valid: no mandatory wizard
+ok 1 - reference valid: no mandatory wizard
+  ---
+  duration_ms: 2.245363
+  type: 'test'
+  ...
+# Subtest: new valid draft: asks review data first
+ok 2 - new valid draft: asks review data first
+  ---
+  duration_ms: 0.188405
+  type: 'test'
+  ...
+# Subtest: empty dataset prevents all downstream review
+ok 3 - empty dataset prevents all downstream review
+  ---
+  duration_ms: 1.267451
+  type: 'test'
+  ...
+# Subtest: inconsistent weights: cannot finalize ranking/plan
+ok 4 - inconsistent weights: cannot finalize ranking/plan
+  ---
+  duration_ms: 0.180223
+  type: 'test'
+  ...
+# Subtest: explicitly reviewed draft is complete
+ok 5 - explicitly reviewed draft is complete
+  ---
+  duration_ms: 0.239033
+  type: 'test'
+  ...
+# Subtest: urgency edit preserves weight review, stale ranking blocked
+ok 6 - urgency edit preserves weight review, stale ranking blocked
+  ---
+  duration_ms: 0.243198
+  type: 'test'
+  ...
+# Subtest: C9/RAB change does not invalidate ranking
+ok 7 - C9/RAB change does not invalidate ranking
+  ---
+  duration_ms: 0.215106
+  type: 'test'
+  ...
+# Subtest: budget change affects only plan
+ok 8 - budget change affects only plan
+  ---
+  duration_ms: 0.310731
+  type: 'test'
+  ...
+# Subtest: weight edit preserves data review, invalidates results
+ok 9 - weight edit preserves data review, invalidates results
+  ---
+  duration_ms: 0.569854
+  type: 'test'
+  ...
+# Subtest: scenario switch cannot inherit acknowledgements
+ok 10 - scenario switch cannot inherit acknowledgements
+  ---
+  duration_ms: 0.753351
+  type: 'test'
+  ...
+# Subtest: hydration prevents showing completion
+ok 11 - hydration prevents showing completion
+  ---
+  duration_ms: 0.267625
+  type: 'test'
+  ...
+# Subtest: reference acknowledgement does not mutate review
+ok 12 - reference acknowledgement does not mutate review
+  ---
+  duration_ms: 0.081814
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 254.894234
+TypeScript strict check: PASS (workflow-status.ts only)

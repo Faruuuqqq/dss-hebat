@@ -26,13 +26,13 @@ export function LandingAtlas({ points, phaseIds, selectedId, onSelect }: {
       const [mapX, mapY] = project(alternative.lat, alternative.lng);
       if (mapX < 0 || mapX > WIDTH || mapY < 0 || mapY > HEIGHT) return [];
       let x = Math.min(WIDTH - 30, Math.max(30, mapX));
-      let y = Math.min(HEIGHT - 44, Math.max(44, mapY));
+      let y = Math.min(HEIGHT - 78, Math.max(40, mapY));
       if (placed.some((point) => Math.hypot(point.x - x, point.y - y) < 66)) {
         for (let step = 0; step < 16; step += 1) {
           const angle = (step % 8) * Math.PI / 4;
           const radius = 68 + Math.floor(step / 8) * 36;
           const nearby = { x: x + Math.cos(angle) * radius, y: y + Math.sin(angle) * radius };
-          if (nearby.x < 30 || nearby.x > WIDTH - 30 || nearby.y < 44 || nearby.y > HEIGHT - 44) continue;
+          if (nearby.x < 30 || nearby.x > WIDTH - 30 || nearby.y < 40 || nearby.y > HEIGHT - 78) continue;
           if (placed.every((point) => Math.hypot(point.x - nearby.x, point.y - nearby.y) >= 66)) {
             x = nearby.x;
             y = nearby.y;

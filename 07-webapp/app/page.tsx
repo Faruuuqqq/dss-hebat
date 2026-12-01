@@ -25,34 +25,53 @@ const CONTEXT_STATS = [
   },
 ];
 
-const QUICK_PATHS = [
+const WORKFLOW_STEPS = [
+  {
+    title: "Input data",
+    body: "Catat nilai kriteria C1–C8, kesiapan teknis C9, dan estimasi biaya RAB tiap lokasi atau impor CSV.",
+  },
+  {
+    title: "Pembobotan",
+    body: "Tetapkan bobot kepentingan antarkriteria lewat perbandingan AHP dengan rasio konsistensi terjaga.",
+  },
+  {
+    title: "Perhitungan",
+    body: "TOPSIS menghitung jarak tiap lokasi terhadap solusi ideal untuk menghasilkan skor dan peringkat.",
+  },
+  {
+    title: "Rekomendasi prioritas",
+    body: "Susun fase pemasangan (Fase 1, 2, dan 3) sesuai kesiapan lapangan dan plafon anggaran.",
+  },
+];
+
+const EXPLORE_PATHS = [
   {
     role: "Peta & peringkat",
-    title: "Eksplorasi lokasi di peta GIS",
-    body: "Lihat posisi segmen pada peta OpenStreetMap, radius cakupan 75 m, dan tambah titik baru.",
+    title: "Peta GIS & titik prioritas",
+    body: "Tinjau sebaran lokasi pada peta OpenStreetMap, radius cakupan 75 m, dan tambah segmen baru.",
     href: "/dashboard",
     cta: "Buka dashboard",
   },
   {
+    role: "Input & survei",
+    title: "Data kriteria & biaya",
+    body: "Periksa nilai C1–C9 tiap segmen, ubah hasil pengukuran lapangan, atau impor berkas CSV.",
+    href: "/kriteria",
+    cta: "Buka Data Kriteria",
+  },
+  {
+    role: "Hasil & alokasi",
+    title: "Peringkat & jadwal fase",
+    body: "Lihat skor TOPSIS, alasan mengapa suatu lokasi diprioritaskan, dan rincian alokasi per fase.",
+    href: "/hasil",
+    cta: "Lihat hasil & alokasi",
+  },
+  {
     role: "Simulasi anggaran",
-    title: "Uji perubahan plafon",
-    body: "Bandingkan jadwal pemasangan antar-fase jika plafon per fase dinaikkan atau diturunkan.",
+    title: "Bandingkan plafon skenario",
+    body: "Uji dampak kenaikan atau penurunan plafon per fase serta lihat sensitivitas bobot ±20%.",
     href: "/perbandingan",
     cta: "Bandingkan skenario",
-  },
-  {
-    role: "Survei lapangan",
-    title: "Ubah nilai & impor CSV",
-    body: "Perbarui pengukuran C1–C9 serta estimasi biaya per titik, lalu simpan sebagai skenario.",
-    href: "/kriteria",
-    cta: "Edit Data Kriteria",
-  },
-  {
-    role: "Audit metode",
-    title: "Periksa bobot & stabilitas",
-    body: "Telusuri matriks perbandingan AHP dan uji ketahanan peringkat terhadap ±20% perubahan bobot.",
-    href: "/sensitivitas",
-    cta: "Lihat uji sensitivitas",
   },
 ];
 
@@ -102,7 +121,7 @@ export default function LandingPage() {
       tone: DATA_COLORS.warn,
       share: null as number | null,
       codes: `C9 Kelayakan ≥ ${c9MinFase1}/5 · Plafon ${formatMillions(allocation.plafonPerFase)}/fase`,
-      summary: "Menentukan kelayakan tiang/listrik serta mengatur segmen ke Fase 1, 2, atau 3 sesuai pagu.",
+      summary: "Menyaring kesiapan tiang/listrik serta membagi pemasangan ke Fase 1, 2, atau 3 sesuai pagu.",
     },
   ];
 
@@ -116,13 +135,17 @@ export default function LandingPage() {
   return (
     <div className="landing">
       <div className="landing-frame">
+        {/* 1. Hero section — Perkenalan SiPrioCCTV */}
         <section aria-labelledby="hero-title" className="landing-hero">
           <h1 id="hero-title" className="landing-title">
             <span>Prioritas CCTV di{" "}</span>
             <strong>Jatinangor</strong>
           </h1>
           <div className="landing-intro">
-            <p>Bandingkan lokasi dan tentukan CCTV mana yang bisa dipasang lebih dulu sesuai anggaran.</p>
+            <p>
+              Sistem pendukung keputusan untuk memetakan kebutuhan, membandingkan lokasi, dan menentukan titik CCTV
+              yang paling mendesak dipasang di permukiman mahasiswa Jatinangor sesuai anggaran.
+            </p>
             <Link href={dashboardUrl} className="btn btn-primary">{isDraft ? "Lanjutkan draf" : "Buka dashboard"}</Link>
           </div>
         </section>
@@ -165,23 +188,16 @@ export default function LandingPage() {
           </div>
         </section>}
 
-        <section id="metode" className="landing-method" aria-labelledby="landing-method-title">
-          <h2 id="landing-method-title">Dari survei ke pemasangan</h2>
-          <ol>
-            <li><strong>Nilai kondisi lokasi</strong><p>Catat kerawanan, mobilitas malam, penerangan, dan kondisi jalan.</p></li>
-            <li><strong>Bandingkan urgensi</strong><p>AHP memberi bobot pada kriteria. TOPSIS mengurutkan lokasi.</p></li>
-            <li><strong>Susun fase</strong><p>Cocokkan biaya dan kesiapan teknis dengan plafon setiap fase.</p></li>
-          </ol>
-        </section>
-
-        <section id="konteks" className="landing-section" aria-labelledby="landing-context-title">
+        {/* 2. Latar Belakang — Mengapa SiPrioCCTV Dibutuhkan? */}
+        <section id="latar-belakang" className="landing-section mt-10" aria-labelledby="landing-background-title">
           <div className="landing-split">
             <div className="landing-split-copy">
-              <h2 id="landing-context-title">Mengapa penempatan CCTV di Jatinangor perlu diprioritaskan?</h2>
+              <h2 id="landing-background-title">Mengapa SiPrioCCTV dibutuhkan di Jatinangor?</h2>
               <p>
-                Pertumbuhan kawasan indekos di sekitar kampus membuat aktivitas malam di gang permukiman semakin padat,
-                sementara kamera pengawas publik masih terpusat di jalan raya. Dengan pagu dana desa atau hibah yang
-                terbatas tiap tahun, pemilihan lokasi tidak cukup mengandalkan perkiraan sepihak.
+                Permukiman mahasiswa di Jatinangor dipenuhi gang sempit antar-indekos dengan penerangan jalan yang
+                belum merata, sementara mobilitas pejalan dan kendaraan tetap tinggi hingga malam hari. Di sisi lain,
+                anggaran pengadaan CCTV desa maupun kampus terbatas, sehingga pemasangan harus didahulukan pada titik
+                yang paling rawan dan siap secara teknis.
               </p>
             </div>
             <div className="landing-hairline-grid landing-stats-grid">
@@ -198,13 +214,52 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="kriteria" className="landing-section" aria-labelledby="landing-criteria-title">
+        {/* 3. Tentang Sistem — Apa Itu SiPrioCCTV? */}
+        <section id="tentang" className="landing-section" aria-labelledby="landing-about-title">
+          <div className="landing-split">
+            <div className="landing-split-copy">
+              <h2 id="landing-about-title">Apa itu SiPrioCCTV?</h2>
+              <p>
+                SiPrioCCTV adalah Sistem Pendukung Keputusan (<em>Decision Support System</em>) yang membantu pemerintah
+                desa, pengelola kawasan, dan tim kampus menyusun prioritas titik pemasangan CCTV secara terukur—bukan
+                berdasarkan tebakan. Setiap kandidat dinilai berdasarkan tingkat risiko, kepadatan aktivitas, kondisi
+                spasial, kesiapan tiang/listrik, dan biaya.
+              </p>
+            </div>
+            <div className="landing-hairline-grid md:grid-cols-2">
+              <article className="landing-hairline-card">
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">Data rujukan resmi &amp; spasial</h3>
+                  <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
+                    Demografi kecamatan dan desa bersumber dari BPS &amp; E-Office Sumedang, catatan kejahatan dari rilis
+                    Polres Sumedang, serta koordinat jalan dan kampus dari OpenStreetMap.
+                  </p>
+                </div>
+              </article>
+              <article className="landing-hairline-card">
+                <div>
+                  <h3 className="text-sm font-semibold text-ink">Status [SIMULASI] per segmen</h3>
+                  <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
+                    Nilai C1–C9 dan biaya RAB pada segmen kandidat awal merupakan estimasi terdokumentasi sampai survei
+                    lapangan dan penawaran pemasangan dimasukkan.
+                  </p>
+                </div>
+                <Link href="/kriteria" className="landing-card-link">Periksa &amp; ubah data segmen</Link>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* 4. Metode Pengambilan Keputusan */}
+        <section id="metode-keputusan" className="landing-section" aria-labelledby="landing-decision-method-title">
           <div className="landing-section-head">
             <div>
-              <h2 id="landing-criteria-title">Sembilan kriteria yang membentuk peringkat</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-                Delapan kriteria urgensi (C1–C8) dibobotkan lewat AHP dan diurutkan dengan TOPSIS, sedangkan kelayakan
-                teknis (C9) dan biaya RAB menyaring jadwal pemasangan.
+              <h2 id="landing-decision-method-title">Metode pengambilan keputusan: AHP &amp; TOPSIS</h2>
+              <p className="mt-2 max-w-3xl text-sm leading-relaxed text-ink-soft">
+                <strong>AHP</strong> (<em>Analytical Hierarchy Process</em>) digunakan untuk memberi bobot kepentingan
+                pada delapan kriteria urgensi (C1–C8), sedangkan <strong>TOPSIS</strong> mengurutkan lokasi kandidat
+                berdasarkan kedekatannya dengan profil titik ideal. Kelayakan teknis (C9) dan biaya kemudian membagi
+                hasil peringkat ke dalam fase anggaran.
               </p>
             </div>
             <Link href="/ahp" className="landing-card-link">Lihat &amp; ubah bobot AHP</Link>
@@ -230,18 +285,33 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="jalur-kerja" className="landing-section" aria-labelledby="landing-paths-title">
+        {/* 5. Alur Kerja Sistem */}
+        <section id="metode" className="landing-method" aria-labelledby="landing-method-title">
+          <h2 id="landing-method-title">Alur kerja sistem</h2>
+          <ol>
+            {WORKFLOW_STEPS.map((step) => (
+              <li key={step.title}>
+                <strong className="text-ink">{step.title}</strong>
+                <p>{step.body}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* 6. CTA — Mulai Eksplorasi */}
+        <section id="eksplorasi" className="landing-section" aria-labelledby="landing-explore-title">
           <div className="landing-section-head">
             <div>
-              <h2 id="landing-paths-title">Mulai sesuai kebutuhan Anda</h2>
+              <h2 id="landing-explore-title">Mulai eksplorasi</h2>
               <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-soft">
-                Pilih jalur kerja untuk meninjau rekomendasi saat ini, mencoba skenario anggaran lain, atau memperbarui
-                angka survei lapangan.
+                Masuk ke dashboard atau pilih langsung modul yang ingin Anda periksa—mulai dari peta lokasi, data
+                kriteria, hasil pemeringkatan, hingga simulasi perubahan anggaran.
               </p>
             </div>
+            <Link href={dashboardUrl} className="btn btn-primary">{isDraft ? "Lanjutkan draf" : "Buka dashboard"}</Link>
           </div>
           <div className="landing-hairline-grid landing-paths-grid mt-6">
-            {QUICK_PATHS.map((item) => (
+            {EXPLORE_PATHS.map((item) => (
               <article key={item.href} className="landing-hairline-card">
                 <div>
                   <p className="text-[13px] font-semibold text-primary">{item.role}</p>
@@ -253,44 +323,6 @@ export default function LandingPage() {
             ))}
           </div>
         </section>
-
-        <section id="bukti" className="landing-section" aria-labelledby="landing-evidence-title">
-          <div className="landing-split">
-            <div className="landing-split-copy">
-              <h2 id="landing-evidence-title">Sumber data dan batas simulasi</h2>
-              <p>
-                Transparansi data dijaga agar pembaca dapat membedakan angka acuan resmi dari nilai estimasi yang masih
-                membutuhkan pengukuran langsung di lapangan.
-              </p>
-            </div>
-            <div className="landing-hairline-grid md:grid-cols-2">
-              <article className="landing-hairline-card">
-                <div>
-                  <h3 className="text-sm font-semibold text-ink">Data rujukan resmi &amp; spasial</h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
-                    Demografi kecamatan dan desa bersumber dari BPS &amp; E-Office Sumedang, catatan kejahatan dari rilis
-                    Polres Sumedang, serta koordinat jalan dan kampus dari OpenStreetMap.
-                  </p>
-                </div>
-              </article>
-              <article className="landing-hairline-card">
-                <div>
-                  <h3 className="text-sm font-semibold text-ink">Status [SIMULASI] per segmen</h3>
-                  <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">
-                    Nilai C1–C9 dan RAB pada 5 segmen kandidat merupakan estimasi terdokumentasi sampai survei
-                    counting malam, uji tiang/listrik, dan penawaran biaya selesai dilakukan.
-                  </p>
-                </div>
-                <Link href="/kriteria" className="landing-card-link">Periksa &amp; ubah data segmen</Link>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <div className="landing-cta-band">
-          <p className="text-base font-semibold text-ink">Siap meninjau peta GIS dan menyusun jadwal pemasangan?</p>
-          <Link href={dashboardUrl} className="btn btn-primary">{isDraft ? "Lanjutkan draf" : "Buka dashboard"}</Link>
-        </div>
       </div>
     </div>
   );

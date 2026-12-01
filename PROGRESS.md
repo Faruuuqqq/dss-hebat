@@ -27,6 +27,20 @@ Entri **terbaru di paling atas**. Setiap entri wajib memuat: tanggal · apa yang
 
 ## Log
 
+### 2026-12-01 · Sesi 79 — Susun Ulang Alur Beranda Menjadi 6 Bagian Narasi
+
+**Konteks** — Pengguna menyarankan urutan narasi Beranda yang lebih runtut: Hero → Latar Belakang → Tentang Sistem → Metode AHP & TOPSIS → Alur Kerja 4 Langkah → CTA Mulai Eksplorasi.
+
+**Keputusan** — Menyusun ulang [07-webapp/app/page.tsx](07-webapp/app/page.tsx) sesuai urutan 6 bagian tersebut dengan tetap mempertahankan `LandingAtlas` (peta skematik Jatinangor, tanpa ikon kamera dominan) serta `id="metode"` untuk kompatibilitas uji UI. Menyesuaikan grid 4-kolom langkah pada `07-webapp/app/globals.css` (`repeat(4, minmax(0, 1fr))` di desktop, `repeat(2, ...)` di tablet), menambah `min-height: 300px` peta di mobile, dan menaikkan batas bawah posisi pin di `LandingAtlas.tsx` (`HEIGHT - 78`) agar pin `3` tidak menumpuk di atas legenda pada viewport 390 px.
+
+**File** — `07-webapp/app/page.tsx`, `07-webapp/components/map/LandingAtlas.tsx`, `07-webapp/app/globals.css`, `PROGRESS.md`.
+
+**Verifikasi** — `cd 07-webapp && npm run verify` LULUS (`eslint`, `scenario-check`, `parity`, `next build` 10 rute). Pemeriksaan Chromium pada `/` (Desktop `1440px` dan Mobile `390px`): semua ID bagian hadir, `0` *horizontal overflow*, `0` error konsol, dan `0` pelanggaran `axe-core` WCAG 2.1 A/AA.
+
+**Open items** — Perubahan siap di-commit dan di-push bila disetujui pengguna.
+
+---
+
 ### 2026-12-01 · Sesi 78 — Perkaya Konten Beranda & Legenda Peta Skematik
 
 **Konteks** — Pengguna menilai tampilan Beranda masih terlalu ringkas dan meminta penambahan konten substantif yang relevan dengan konteks Jatinangor dan sistem DSS.
