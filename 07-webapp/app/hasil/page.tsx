@@ -13,13 +13,14 @@ import { SegmentDecision } from "../../components/SegmentDecision";
 import { c9Status, download, encodeCsv, fmt, formatPhase, presetLabel } from "../../lib/format";
 import { NumberCell } from "../../components/NumberCell";
 import { useDSS } from "../../lib/store";
+import { rankColor } from "../../lib/palette";
 import { buildTopsisTrace } from "../../lib/engine/index";
 import { TopsisTraceDetails } from "../../components/TopsisTraceDetails";
 import { StepActions } from "../../components/workflow/StepActions";
 import { ScenarioDialog } from "../../components/workflow/ScenarioDialog";
 
 export default function HasilPage() {
-  return <SurveyResultGate title="Peringkat kebutuhan &amp; rencana pemasangan"><HasilPageContent /></SurveyResultGate>;
+  return <SurveyResultGate><HasilPageContent /></SurveyResultGate>;
 }
 
 function HasilPageContent() {
@@ -146,7 +147,7 @@ function HasilPageContent() {
   return (
     <div className="decision-page frame pb-14">
       <ResultsNav />
-      <header className="work-page-header border-b border-line pb-6 pt-8 sm:pt-10">
+      <header className="border-b border-line pb-6 pt-8 sm:pt-10">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
             <h1 className="display-2">Peringkat kebutuhan &amp; rencana pemasangan</h1>
@@ -181,7 +182,7 @@ function HasilPageContent() {
       {notice && <p role="alert" className="mt-4 border border-line bg-sunken p-3.5 text-[13px] text-danger">{notice}</p>}
 
       {/* Langkah 3: Peringkat urgensi */}
-      <section id="peringkat-urgensi" tabIndex={-1} aria-labelledby="heading-peringkat-urgensi" className="work-panel mt-6 scroll-mt-24 p-4 sm:p-6">
+      <section id="peringkat-urgensi" tabIndex={-1} aria-labelledby="heading-peringkat-urgensi" className="mt-6 scroll-mt-24 border border-line bg-ground p-4 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
           <div>
             <p className="hud-faint">Langkah 3 · Peringkat urgensi</p>
@@ -241,7 +242,8 @@ function HasilPageContent() {
                   <tr className="border-t border-line hover:bg-sunken/60">
                     <td className="text-center">
                       <span
-                        className="rank-badge inline-flex h-5 w-5 items-center justify-center text-[10px] font-semibold"
+                        className="inline-flex h-5 w-5 items-center justify-center text-[10px] font-semibold text-white"
+                        style={{ background: rankColor() }}
                       >
                         {rank}
                       </span>
@@ -259,7 +261,7 @@ function HasilPageContent() {
                     <td className="data-score">
                       <div className="flex items-center gap-2">
                         <div className="bar h-1.5 flex-1">
-                          <span style={{ width: `${Math.round(cc * 100)}%` }} />
+                          <span style={{ width: `${Math.round(cc * 100)}%`, background: rankColor() }} />
                         </div>
                         <span className="w-14 text-right">{fmt(cc)}</span>
                       </div>
@@ -326,10 +328,10 @@ function HasilPageContent() {
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,21rem)]">
           <AllocationSummary allocation={result.allocation} title="Alokasi bertahap" />
 
-          {project ? <section className="work-panel space-y-3 p-4">
+          {project ? <section className="space-y-3 border border-line bg-surface p-4">
             <h3 className="headline">Atur anggaran</h3>
             <Link href="/dashboard#data-survei" className="btn btn-secondary">Ubah plafon di data survei</Link>
-          </section> : <section className="work-panel space-y-5 p-4 sm:p-6">
+          </section> : <section className="space-y-5 border border-line bg-ground p-4 sm:p-6">
             <div>
               <h3 className="headline text-ink">Atur anggaran</h3>
               <p className="mt-1 text-[12px] text-ink-soft">

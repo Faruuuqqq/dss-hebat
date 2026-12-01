@@ -27,57 +27,6 @@ Entri **terbaru di paling atas**. Setiap entri wajib memuat: tanggal · apa yang
 
 ## Log
 
-### 2026-12-02 · Sesi 86 — Transformasi visual premium + tema gelap
-
-- **Konteks** — Pengguna meminta SiPrioCCTV menjadi platform *geospatial decision intelligence* premium, tanpa mengubah fitur, rute, data, maupun logika AHP–TOPSIS. Brief baru juga mewajibkan mode terang/gelap/sistem, menggantikan arah *light-only* pada addendum sebelumnya.
-- **Keputusan**
-  - Tema tiga mode: preferensi disimpan di `localStorage` (`siprio-theme`), diterapkan inline sebelum paint untuk mencegah kedip, dan mengikuti `prefers-color-scheme` saat mode sistem.
-  - Palet semantik baru: teal `#0F766E`, aksen `#14B8A6`, netral slate. Token `--header-bg`/`--footer-bg` menjaga header dan footer tetap gelap di kedua tema.
-  - Landing: hero dua kolom dengan atlas interaktif dari koordinat kandidat dan `data/jalan.sim.json`, statistik nyata, catatan transparansi data, serta CTA yang dipertahankan.
-  - Dashboard: chrome skenario dipulihkan dalam bentuk ringkas; stepper hanya tampil di desktop agar peta tetap prioritas di ponsel.
-  - Kriteria: pencarian/filter, header kolom ringkas (nama lengkap tersedia untuk pembaca layar), dan tabel *fixed layout* agar C9, biaya, dan aksi muat tanpa scroll di desktop.
-  - Komponen (tombol, chip, input, tabel, peta, dialog) diselaraskan ke token; basemap OSM diredupkan di tema gelap; animasi menghormati `prefers-reduced-motion`.
-- **File** — `07-webapp/app/{page,layout,kriteria,dashboard,ahp,hasil,sensitivitas,perbandingan}/…`, `07-webapp/app/globals.css`, `07-webapp/components/{ThemeToggle,SiteHeader,SiteFooter,landing/AtlasPreview,workflow/*}`, `07-webapp/lib/palette.ts`, `07-webapp/scripts/{ui-a11y,ui-addendum,ui-premium}`, `07-webapp/package.json`.
-- **Verifikasi**
-  - `npm run verify` lulus: lint, parity 116, scenario 36, build produksi (9 rute statis).
-  - `ui-check` 33 PASS; `ui-guided-flow` T01–T23 PASS; `ui-addendum` 178 PASS.
-  - `ui-a11y` 0 pelanggaran light dan dark (14 audit per tema; 188 elemen *incomplete* untuk review manual).
-  - `ui-premium` 42 pemuatan rute/lebar tanpa overflow, siklus/persistensi/tanpa-kedip tema lulus, 28 tangkapan layar.
-  - Paritas engine tetap: CR 0,0104 dan CC A3 0,6445 pada dataset naskah UTS.
-- **Open items** — Penanda kandidat bertumpuk di peta ponsel saat koordinat berdekatan (belum ada clustering); Lighthouse/Core Web Vitals belum diukur; deploy Vercel belum dijalankan ulang.
-
-### 2026-12-02 · Sesi 85 — Pembersihan komponen web
-
-- **Konteks** — Menghapus file webapp yang tidak lagi dipakai.
-- **Keputusan** — Menghapus tiga komponen tanpa pemanggil. Mempertahankan integrasi dan skrip yang masih terdokumentasi.
-- **File** — `07-webapp/components/ChapterNav.tsx`, `OrbitDiagram.tsx`, `SegmentEvidence.tsx`, dan `07-webapp/README.md`.
-- **Verifikasi** — Pencarian referensi dan pemeriksaan `npm run verify`.
-- **Open items** — Tidak ada untuk pembersihan ini.
-
-### 2026-12-02 · Sesi 84 — Dashboard berfokus pada peta
-
-- **Konteks** — Menyederhanakan bagian atas Dashboard.
-- **Keputusan** — Bar status dan tahapan disembunyikan di Dashboard, identitas skenario dan penanda simulasi tetap tersedia, peta didahulukan pada ponsel.
-- **File** — `WorkflowChrome.tsx`, `SurveyScenarioControls.tsx`, `globals.css`, dan pengujian UI.
-- **Verifikasi** — Lint dan build lulus. Chromium memeriksa peta, dialog skenario, dan lebar 390/1440 px.
-- **Open items** — Tidak ada untuk perubahan ini.
-
-### 2026-12-02 · Sesi 83 — Footer dan animasi
-
-- **Konteks** — Menyelaraskan footer dengan arahan visual pengguna.
-- **Keputusan** — Footer gelap dengan navigasi, kredit, dan animasi GSAP yang mengikuti preferensi pengurangan gerakan.
-- **File** — `07-webapp/components/SiteFooter.tsx`, `app/layout.tsx`, `app/globals.css`, dan dependensi GSAP.
-- **Verifikasi** — Lint dan pemeriksaan Chromium pada lebar 390, 768, dan 1440 px, dengan dan tanpa pengurangan gerakan.
-- **Open items** — Hasil audit dependensi npm perlu ditinjau.
-
-### 2026-12-02 · Sesi 82 — Redesain antarmuka SiPrioCCTV
-
-- **Konteks** — Menerapkan brief visual pengguna pada Beranda dan layar kerja, dengan fokus pada keputusan, peta, dan keterbacaan data.
-- **Keputusan** — Hero gelap memakai ilustrasi tim. Contoh keputusan memakai keluaran preset Ilustratif. Dashboard menempatkan rekomendasi di samping peta pada desktop dan sebelum peta di ponsel.
-- **File** — Halaman dan tema di `07-webapp/app/`, navigasi dan panel di `07-webapp/components/`, serta penyesuaian tes UI di `07-webapp/scripts/`.
-- **Verifikasi** — `npm run verify` lulus untuk build produksi, paritas dua preset, validasi skenario, dan lint. Chromium memeriksa tujuh rute pada 360–1440 px, keyboard dan fokus, pengganti peta GIS, skenario tersimpan, ekspor CSV kedua preset, serta tampilan cetak.
-- **Open items** — Deploy Vercel dan pengukuran performa sebelum/sesudah belum dilakukan.
-
 ### 2026-12-01 · Sesi 81 — Implementasi Addendum Revisi UX (LP/DB/DK/PB/HS)
 
 **Konteks** — Pengguna menetapkan `SIPRIOCCTV_UX_REVISION_ADDENDUM.md` sebagai prioritas terbaru, mengalahkan bagian audit sebelumnya yang bertentangan. Fokus: bug GIS, konsistensi trace AHP, kenyamanan navigasi, keterbacaan tabel, dan penyederhanaan UI. Wajib mempertahankan ArtCraft Light, fitur existing, metodologi paper, serta hasil AHP–TOPSIS; tanpa push/deploy.

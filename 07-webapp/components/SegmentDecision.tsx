@@ -69,7 +69,7 @@ export function SegmentDecision({ compact = false, panel, backPanel }: {
       id="alasan-prioritas"
       tabIndex={-1}
       aria-labelledby="alasan-prioritas-title"
-      className="work-panel scroll-mt-32 space-y-5 p-4 sm:p-6"
+      className="scroll-mt-32 space-y-5 border border-line bg-ground p-4 sm:p-6"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

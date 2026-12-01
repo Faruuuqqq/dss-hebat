@@ -4,14 +4,7 @@ import "leaflet/dist/leaflet.css";
 import "./globals.css";
 import { DSSProvider } from "../lib/store";
 import { SiteHeader } from "../components/SiteHeader";
-import { SiteFooter } from "../components/SiteFooter";
 import { WorkflowChrome } from "../components/workflow/WorkflowChrome";
-
-/**
- * Dijalankan sebelum paint agar tema tersimpan langsung diterapkan.
- * Tanpa ini, mode gelap akan berkedip terang saat hidrasi.
- */
-const themeScript = `(function(){try{var p=localStorage.getItem("siprio-theme")||"system";var d=p==="dark"||(p==="system"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.dataset.theme=d?"dark":"light";r.dataset.themePref=p;r.style.colorScheme=d?"dark":"light";}catch(e){}})();`;
 
 const archivo = Archivo({
   subsets: ["latin"],
@@ -39,11 +32,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f9fb" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a1119" },
-  ],
-  colorScheme: "light dark",
+  themeColor: "#f2f1ee",
+  colorScheme: "light",
 };
 
 export default function RootLayout({
@@ -54,12 +44,8 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      suppressHydrationWarning
       className={`${archivo.variable} ${inter.variable} ${geistMono.variable}`}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
       <body className="flex min-h-screen flex-col bg-ground text-ink antialiased">
         <a href="#konten" className="skip-link">
           Lewati ke konten
@@ -70,7 +56,33 @@ export default function RootLayout({
             <WorkflowChrome />
             {children}
           </main>
-          <SiteFooter />
+          <footer className="site-footer">
+            <div className="frame">
+              <div className="footer-grid">
+                <div className="footer-cell">
+                  <p className="display-face text-[15px] font-bold uppercase tracking-[0.08em] text-ink-strong">
+                    SiPrioCCTV
+                  </p>
+                  <p className="mt-2 max-w-sm text-[14px] leading-relaxed text-ink-soft">
+                    Sistem pendukung keputusan AHP–TOPSIS untuk prioritisasi
+                    penempatan CCTV di permukiman mahasiswa Jatinangor.
+                  </p>
+                </div>
+                <div className="footer-cell">
+                  <h2 className="hud-faint">Kredit</h2>
+                  <p className="mt-2 text-[14px] leading-relaxed text-ink-soft">
+                    Kelompok 5 · Decision Support System, Universitas Padjadjaran.
+                  </p>
+                  <p className="mt-2 text-[12px] leading-relaxed text-ink-soft">
+                    Peta © OpenStreetMap contributors. Aplikasi demo akademik.
+                  </p>
+                </div>
+              </div>
+              <div className="footer-base">
+                <span>© 2026 SiPrioCCTV Jatinangor</span>
+              </div>
+            </div>
+          </footer>
         </DSSProvider>
       </body>
     </html>

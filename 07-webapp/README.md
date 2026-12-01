@@ -93,6 +93,7 @@ supabase db push
 ├── components/
 │   ├── SiteHeader.tsx         # Empat tujuan, preset, reset, dan menu seluler
 │   ├── ResultsNav.tsx         # Tiga tautan dalam area Hasil
+│   ├── OrbitDiagram.tsx       # Orbit SVG statis untuk hero Beranda
 │   ├── NumberCell.tsx         # Sel input angka terlindungi (anti-blur bug)
 │   ├── SegmentForm.tsx        # Form tambah segmen ke Skenario Saya
 │   ├── SegmentDecision.tsx    # Alasan prioritas & perbandingan kriteria

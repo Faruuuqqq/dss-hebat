@@ -10,6 +10,7 @@ import { SegmentForm } from "../../components/SegmentForm";
 import { MapModeToggle } from "../../components/map/MapModeToggle";
 import { PriorityMapPanel } from "../../components/map/PriorityMapPanel";
 import { c9Status, download, fmt, formatMillions, formatPhase } from "../../lib/format";
+import { rankColor } from "../../lib/palette";
 import { parseScenario } from "../../lib/scenario";
 import { useDSS } from "../../lib/store";
 import { STEP_META } from "../../lib/workflow-status";
@@ -104,7 +105,7 @@ export default function DashboardPage() {
     setViewParam("panel", next);
     requestAnimationFrame(() => {
       const target = next === "peta" ? document.getElementById("panel-peta") : document.getElementById("panel-peringkat");
-      target?.scrollIntoView({ block: "start" });
+      target?.scrollIntoView({ block: "start", behavior: "smooth" });
     });
   }
 
@@ -143,11 +144,13 @@ export default function DashboardPage() {
 
   const { allocation } = result;
   const phaseOne = allocation.items.filter(({ fase }) => fase === 1);
+  const phaseOneIds = new Set(phaseOne.map((item) => item.alternatif_id));
   const phaseOneSpend = allocation.subtotals[1] ?? 0;
   const cr = result.ahp.hierarchicalResult?.cluster.CR ?? result.ahp.flatResult?.CR;
   const visiblePanel = pickMode ? "peta" : panel;
   const allocations = new Map(allocation.items.map((item) => [item.alternatif_id, item]));
-  const featuredIndices = result.topsis.sortedIndices.slice(0, 5);
+  // Hanya lokasi yang benar-benar masuk Fase 1. Jangan menebak dua teratas.
+  const featuredIndices = result.topsis.sortedIndices.filter((index) => phaseOneIds.has(alternatives[index].id));
 
   return (
     <div className="frame dashboard-workspace pb-12">
@@ -165,6 +168,18 @@ export default function DashboardPage() {
       ) : null}
 
       {(!project || project.ready) && <>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <div role="group" aria-label="Tampilan Dashboard" className="segmented dashboard-tabs lg:hidden">
+          {panels.map(({ id, label }) => (
+            <button key={id} type="button" id={`tab-${id}`} aria-pressed={visiblePanel === id}
+              onClick={() => { if (id === "peringkat" && pickMode) setPickMode(false); activatePanel(id); }}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {addedName && <p role="status" className="text-sm font-semibold text-ok">{addedName} ditambahkan.</p>}
+        {pickMode && <button type="button" className="btn btn-secondary ml-auto" onClick={() => setPickMode(false)}>Kembali ke form</button>}
+      </div>
       {showForm && (
         <SegmentForm onClose={closeForm} onSave={(id, name) => {
           selectSegment(id);
@@ -179,72 +194,10 @@ export default function DashboardPage() {
         }} />
       )}
 
-      <div className="dashboard-decision-grid mt-5">
-        <section id="ringkasan-fase" tabIndex={-1} aria-label="Rekomendasi Fase 1" className="work-panel dashboard-phase p-4 sm:p-6">
-          <h2 className="headline">Rekomendasi Fase 1</h2>
-          {phaseOne.length > 0 ? (
-            <ul className="phase-picks mt-2">
-              {phaseOne.map(({ alternatif_id, nama_segmen, biaya_rp, skor_c9, warning }) => (
-                <li key={alternatif_id}>
-                  <button type="button" onClick={() => openSegment(alternatif_id)} className="items-start">
-                    <span className="tnum pt-0.5 text-ink-soft">{alternatif_id}</span>
-                    <span className="min-w-0">
-                      <span className="block font-semibold text-ink">{nama_segmen}</span>
-                      <span className="mt-0.5 block text-[12px] text-ink-soft">
-                        {formatMillions(biaya_rp)} · Kesiapan C9 {c9Status(skor_c9, c9MinFase1)}
-                      </span>
-                      {warning && <span className="mt-1 block text-[11px] text-warn">Bersyarat: kesiapan teknis belum terpenuhi.</span>}
-                    </span>
-                    <span className="pt-0.5 text-primary" aria-hidden="true">↘</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="mt-2 space-y-2 text-sm text-ink-soft">
-              <p>Belum ada lokasi yang masuk Fase 1.</p>
-              <p className="text-[12px]">
-                Periksa plafon dan ambang kesiapan teknis di Hasil.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <Link href="/hasil#rencana-pemasangan" className="btn btn-secondary btn-sm">Atur plafon di Hasil</Link>
-                <button type="button" className="btn btn-quiet btn-sm" onClick={(event) => {
-                  allRanksOpener.current = event.currentTarget;
-                  setShowAllRanks(true);
-                }}>
-                  Lihat status semua lokasi
-                </button>
-              </div>
-            </div>
-          )}
-
-          <dl className="decision-budget mt-4 border-t border-line pt-3 tnum">
-            <div><dt>Terpakai</dt><dd className="decision-amount">{formatMillions(phaseOneSpend)}</dd></div>
-            <div><dt>Plafon</dt><dd>{formatMillions(allocation.plafonPerFase)}</dd></div>
-            <div><dt>Sisa plafon</dt><dd>{formatMillions(allocation.remainingBudget[1] ?? allocation.plafonPerFase)}</dd></div>
-          </dl>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <a href="#rencana-pemasangan" className="btn btn-primary btn-sm">Lihat rencana pemasangan</a>
-            {project && <a href="#data-survei" className="btn btn-secondary btn-sm">Edit data dan plafon</a>}
-            <Link href="/perbandingan" className="btn btn-secondary btn-sm">Coba anggaran lain</Link>
-          </div>
-        </section>
-
-        <div className="dashboard-view-controls flex flex-wrap items-center justify-between gap-2">
-          <div role="group" aria-label="Tampilan Dashboard" className="segmented dashboard-tabs lg:hidden">
-            {panels.map(({ id, label }) => (
-              <button key={id} type="button" id={`tab-${id}`} aria-pressed={visiblePanel === id}
-                onClick={() => { if (id === "peringkat" && pickMode) setPickMode(false); activatePanel(id); }}>
-                {label}
-              </button>
-            ))}
-          </div>
-          {addedName && <p role="status" className="text-sm font-semibold text-ok">{addedName} ditambahkan.</p>}
-          {pickMode && <button type="button" className="btn btn-secondary ml-auto" onClick={() => setPickMode(false)}>Kembali ke form</button>}
-        </div>
-
+      <div className="mt-4 grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        {/* Peta diperbesar dan dinaikkan di kolom utama kiri */}
         <section id="panel-peta" aria-labelledby="heading-peta"
-          className={`${visiblePanel === "peta" ? "" : "hidden lg:block"} workspace-map work-panel`}>
+          className={`${visiblePanel === "peta" ? "" : "hidden lg:block"} workspace-map lg:col-span-8`}>
           <div className="workspace-heading">
             <h2 id="heading-peta" tabIndex={-1} className="headline">Peta prioritas segmen</h2>
             <MapModeToggle mode={activeMapMode} onChange={setActiveMapMode} />
@@ -255,67 +208,124 @@ export default function DashboardPage() {
           <PriorityMapPanel onSelect={selectSegment} />
         </section>
 
-        <section id="panel-peringkat" aria-labelledby="heading-peringkat" className="workspace-ranking work-panel">
-          <div className="workspace-heading">
-            <div>
-              <h2 id="heading-peringkat" className="headline">Peringkat urgensi</h2>
-            </div>
-            {project ? <a href="#data-survei" className="btn btn-quiet btn-sm">Data survei</a> :
-              <button ref={addButton} type="button" className="btn btn-secondary btn-sm" aria-haspopup="dialog"
-                onClick={() => { setAddedName(""); setShowForm(true); }}>Tambah titik</button>}
-          </div>
-          {featuredIndices.length > 0 ? <ol className="ranking-list" aria-label="Peringkat segmen TOPSIS">
-            {featuredIndices.map((index) => {
-              const alt = alternatives[index];
-              const rank = result.topsis.rankings[index];
-              const cc = result.topsis.CC[index];
-              const item = allocations.get(alt.id);
-              const selected = alt.id === selectedAltId;
-              return (
-                <li key={alt.id}>
-                  <button type="button" className={`ranking-row ${selected ? "row-selected" : ""}`}
-                    aria-label={`${alt.id} ${alt.nama_segmen}, peringkat ${rank}, ${formatPhase(item?.fase ?? null)}`}
-                    aria-pressed={selected} onClick={() => compact ? openSegment(alt.id) : selectSegment(alt.id)}>
-                    <span className="ranking-position">{rank}</span>
-                    <span className="min-w-0 break-words text-left">
-                      <strong>{alt.id} · {alt.nama_segmen}</strong>
-                      <span className="block text-xs text-ink-soft">{item?.fase === 1 ? "Masuk fase 1" : formatPhase(item?.fase ?? null)}{selected ? " · Sedang dilihat" : ""}</span>
-                    </span>
-                    <span className="ranking-score tnum" title={fmt(cc)}>{fmt(cc, 4)}</span>
+        {/* Kolom kanan sebelah maps: Rekomendasi Fase 1 di atas Peringkat Urgensi */}
+        <div className="space-y-5 lg:col-span-4">
+          <section id="ringkasan-fase" tabIndex={-1} aria-label="Rekomendasi Fase 1" className="border border-line bg-surface p-4 sm:p-5">
+            <h2 className="headline">Rekomendasi Fase 1</h2>
+            {phaseOne.length > 0 ? (
+              <ul className="phase-picks mt-2">
+                {phaseOne.map(({ alternatif_id, nama_segmen, biaya_rp, skor_c9, warning }) => (
+                  <li key={alternatif_id}>
+                    <button type="button" onClick={() => openSegment(alternatif_id)} className="items-start">
+                      <span className="tnum pt-0.5 text-ink-soft">{alternatif_id}</span>
+                      <span className="min-w-0">
+                        <span className="block font-semibold text-ink">{nama_segmen}</span>
+                        <span className="mt-0.5 block text-[12px] text-ink-soft">
+                          {formatMillions(biaya_rp)} · Kesiapan C9 {c9Status(skor_c9, c9MinFase1)}
+                        </span>
+                        {warning && <span className="mt-1 block text-[11px] text-warn">Bersyarat: kesiapan teknis belum terpenuhi.</span>}
+                      </span>
+                      <span className="pt-0.5 text-primary" aria-hidden="true">↘</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <div className="mt-2 space-y-2 text-sm text-ink-soft">
+                <p>Belum ada lokasi yang masuk Fase 1 dengan plafon dan ambang kesiapan saat ini.</p>
+                <p className="text-[12px]">
+                  Penyebab umum: biaya satu titik melebihi plafon, atau skor C9 di bawah ambang. Ubah plafon/kesiapan di Hasil, atau lihat seluruh status di peringkat lengkap.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <Link href="/hasil#rencana-pemasangan" className="btn btn-secondary btn-sm">Atur plafon di Hasil</Link>
+                  <button type="button" className="btn btn-quiet btn-sm" onClick={(event) => {
+                    allRanksOpener.current = event.currentTarget;
+                    setShowAllRanks(true);
+                  }}>
+                    Lihat status semua lokasi
                   </button>
-                </li>
-              );
-            })}
-          </ol> : (
-            <p className="px-4 py-3 text-sm text-ink-soft">
-              Belum ada lokasi untuk diperingkat.
-            </p>
-          )}
-          <div className="border-t border-line px-4 py-2.5 text-right">
-            <button
-              type="button"
-              className="text-sm font-semibold text-primary underline underline-offset-4"
-              aria-haspopup="dialog"
-              onClick={(event) => {
-                allRanksOpener.current = event.currentTarget;
-                setShowAllRanks(true);
-              }}
-            >
-              Lihat Selengkapnya ({alternatives.length} lokasi)
-            </button>
-          </div>
-        </section>
+                </div>
+              </div>
+            )}
 
-        <div className="dashboard-selection work-panel">
+            <dl className="decision-budget mt-4 border-t border-line pt-3 tnum">
+              <div><dt>Terpakai</dt><dd className="decision-amount">{formatMillions(phaseOneSpend)}</dd></div>
+              <div><dt>Plafon</dt><dd>{formatMillions(allocation.plafonPerFase)}</dd></div>
+              <div><dt>Sisa plafon</dt><dd>{formatMillions(allocation.remainingBudget[1] ?? allocation.plafonPerFase)}</dd></div>
+            </dl>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a href="#rencana-pemasangan" className="btn btn-primary btn-sm">Lihat rencana pemasangan</a>
+              {project && <a href="#data-survei" className="btn btn-secondary btn-sm">Edit data dan plafon</a>}
+              <Link href="/perbandingan" className="btn btn-secondary btn-sm">Coba anggaran lain</Link>
+            </div>
+          </section>
+
+          <section id="panel-peringkat" aria-labelledby="heading-peringkat" className="workspace-ranking">
+            <div className="workspace-heading">
+              <div>
+                <h2 id="heading-peringkat" className="headline">Peringkat urgensi</h2>
+                <p className="text-xs text-ink-soft">Urgensi teratas (Fase 1)</p>
+              </div>
+              {project ? <a href="#data-survei" className="btn btn-quiet btn-sm">Data survei</a> :
+                <button ref={addButton} type="button" className="btn btn-secondary btn-sm" aria-haspopup="dialog"
+                  onClick={() => { setAddedName(""); setShowForm(true); }}>Tambah titik</button>}
+            </div>
+            {featuredIndices.length > 0 ? <ol className="ranking-list" aria-label="Peringkat segmen TOPSIS Fase 1">
+              {featuredIndices.map((index) => {
+                const alt = alternatives[index];
+                const rank = result.topsis.rankings[index];
+                const cc = result.topsis.CC[index];
+                const item = allocations.get(alt.id);
+                const selected = alt.id === selectedAltId;
+                return (
+                  <li key={alt.id}>
+                    <button type="button" className={`ranking-row ${selected ? "row-selected" : ""}`}
+                      aria-label={`${alt.id} ${alt.nama_segmen}, peringkat ${rank}, ${formatPhase(item?.fase ?? null)}`}
+                      aria-pressed={selected} onClick={() => compact ? openSegment(alt.id) : selectSegment(alt.id)}>
+                      <span className="ranking-position" style={{ color: rankColor() }}>{rank}</span>
+                      <span className="min-w-0 break-words text-left">
+                        <strong>{alt.id} · {alt.nama_segmen}</strong>
+                        <span className="block text-xs text-ink-soft">{item?.fase === 1 ? "Masuk fase 1" : formatPhase(item?.fase ?? null)}{selected ? " · Sedang dilihat" : ""}</span>
+                      </span>
+                      <span className="ranking-score tnum" title={fmt(cc)}>{fmt(cc, 4)}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ol> : (
+              <p className="px-4 py-3 text-sm text-ink-soft">
+                Tidak ada lokasi yang masuk Fase 1. Lihat status semua lokasi atau sesuaikan plafon dan kesiapan.
+              </p>
+            )}
+            <div className="border-t border-line px-4 py-2.5 text-right">
+              <button
+                type="button"
+                className="text-sm font-semibold text-primary underline underline-offset-4"
+                aria-haspopup="dialog"
+                onClick={(event) => {
+                  allRanksOpener.current = event.currentTarget;
+                  setShowAllRanks(true);
+                }}
+              >
+                Lihat Selengkapnya ({alternatives.length} lokasi)
+              </button>
+            </div>
+          </section>
+        </div>
+
+        <div className="lg:col-span-12">
           <SegmentDecision compact panel={visiblePanel} />
         </div>
       </div>
 
-      {hydrated && workflow.mode !== "reference" && (
-        <section aria-label="Status alur keputusan" className="work-panel mt-5 flex flex-wrap items-center justify-between gap-3 p-4">
+      {hydrated && (
+        <section aria-label="Status alur keputusan" className="mt-5 flex flex-wrap items-center justify-between gap-3 border border-line bg-surface p-4">
           <div className="min-w-0">
             {workflow.next ? (
               <>
+                <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-soft">
+                  Langkah berikutnya
+                </p>
                 <h2 className="headline mt-0.5 text-ink">
                   Lanjutkan analisis: {STEP_META[workflow.next].label}
                 </h2>
@@ -325,8 +335,13 @@ export default function DashboardPage() {
               </>
             ) : (
               <>
+                <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ok">
+                  Alur selesai
+                </p>
                 <h2 className="headline mt-0.5 text-ink">
-                  Semua tahap telah ditinjau
+                  {workflow.mode === "reference"
+                    ? "Contoh keputusan siap ditinjau"
+                    : "Semua tahap telah ditinjau"}
                 </h2>
               </>
             )}
@@ -377,7 +392,7 @@ export default function DashboardPage() {
                         setShowAllRanks(false);
                         openSegment(alt.id);
                       }}>
-                      <span className="ranking-position">{rank}</span>
+                      <span className="ranking-position" style={{ color: rankColor() }}>{rank}</span>
                       <span className="min-w-0 break-words text-left">
                         <strong>{alt.id} · {alt.nama_segmen}</strong>
                         <span className="block text-xs text-ink-soft">

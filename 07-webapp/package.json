@@ -18,7 +18,6 @@
     "verify": "npm run lint && npm run scenario-check && npm run parity && npm run build",
     "test:export": "node scripts/ui-export.mjs",
     "test:a11y": "node scripts/ui-a11y.mjs",
-    "test:premium": "node scripts/ui-premium.mjs",
     "test:addendum": "node scripts/ui-addendum.mjs",
     "test:acceptance": "npm run test:addendum && npm run test:bugs && npm run test:export && npm run test:a11y && npm run test:ui && npm run test:workflow",
     "test:legacy:workflow": "node --test scripts/legacy-ui-workflow.mjs",
@@ -26,7 +25,6 @@
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.119.0",
-    "gsap": "^3.15.1",
     "leaflet": "^1.9.4",
     "next": "16.4.6",
     "react": "19.2.0",

@@ -13,25 +13,12 @@ import { criterionBounds, KRITERIA_URGENSI, validCriterionValue } from "../../li
 import { compact, fmt } from "../../lib/format";
 import { StepActions } from "../../components/workflow/StepActions";
 
-const CRITERIA_SHORT: Record<string, string> = {
-  C1: "Kerawanan",
-  C2: "Mobilitas",
-  C3: "Penerangan",
-  C4: "Coverage",
-  C5: "Kepadatan",
-  C6: "Simpul",
-  C7: "Gap CCTV",
-  C8: "Fasilitas",
-  C9: "Kesiapan",
-};
-
 export default function KriteriaPage() {
   const { project, hydrated } = useDSS();
   if (!hydrated) {
     return (
       <div className="frame pb-14 pt-8">
-        <h1 className="display-2">Masukkan data lokasi</h1>
-        <p role="status" className="mt-4 text-sm text-ink-soft">Memuat data lokasi…</p>
+        <p aria-busy="true" className="border border-line bg-surface p-4 text-sm text-ink-soft">Memuat data lokasi…</p>
       </div>
     );
   }
@@ -63,8 +50,6 @@ function LegacyCriteria() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [showImport, setShowImport] = useState(false);
   const [showMatrix, setShowMatrix] = useState(false);
-  const [query, setQuery] = useState("");
-  const [onlyIncomplete, setOnlyIncomplete] = useState(false);
   const formHeading = useRef<HTMLHeadingElement>(null);
 
   const selectedAlt =
@@ -114,27 +99,19 @@ function LegacyCriteria() {
     return saved;
   };
 
-  function isComplete(id: string) {
-    const v = dataset.values[id];
+  const completeCount = dataset.alternatives.filter((alt) => {
+    const v = dataset.values[alt.id];
     if (!v) return false;
     return KRITERIA_URGENSI.every((code) => validCriterionValue(code, v.kriteria[code]))
       && validCriterionValue("C9", v.c9)
       && validCriterionValue("RAB", v.biaya_rp);
-  }
-
-  const completeCount = dataset.alternatives.filter((alt) => isComplete(alt.id)).length;
+  }).length;
   const incompleteCount = dataset.alternatives.length - completeCount;
-  const needle = query.trim().toLowerCase();
-  const visibleAlternatives = dataset.alternatives.filter((alt) => {
-    if (onlyIncomplete && isComplete(alt.id)) return false;
-    if (!needle) return true;
-    return `${alt.id} ${alt.nama_segmen} ${alt.desa ?? ""}`.toLowerCase().includes(needle);
-  });
 
   return (
     <div className="frame pb-14">
       {/* Hero */}
-      <header className="work-page-header border-b border-line pb-6 pt-8 sm:pt-10">
+      <header className="border-b border-line pb-6 pt-8 sm:pt-10">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
             <h1 className="display-2">Masukkan data lokasi</h1>
@@ -157,35 +134,6 @@ function LegacyCriteria() {
               Impor CSV
             </button>
           </div>
-        </div>
-        <div className="mt-5 flex flex-wrap items-center gap-2 border-y border-line-soft py-3">
-          <div className="relative min-w-0 flex-1 sm:max-w-xs">
-            <label htmlFor="criteria-search" className="sr-only">Cari lokasi berdasarkan ID, nama segmen, atau desa</label>
-            <input
-              id="criteria-search"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Cari ID, segmen, atau desa…"
-              className="input w-full pl-9"
-            />
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <circle cx="11" cy="11" r="6.5" />
-              <path d="m16 16 4.5 4.5" strokeLinecap="round" />
-            </svg>
-          </div>
-          <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border border-line bg-surface px-3 text-[13px] font-medium text-ink">
-            <input
-              type="checkbox"
-              checked={onlyIncomplete}
-              onChange={(event) => setOnlyIncomplete(event.target.checked)}
-              className="h-4 w-4 accent-[var(--accent)]"
-            />
-            Hanya belum lengkap
-          </label>
-          <p role="status" className="text-[12px] text-ink-soft">
-            Menampilkan {visibleAlternatives.length} dari {dataset.alternatives.length} lokasi
-          </p>
         </div>
         {workflow.mode === "reference" && (
           <p className="mt-4 border border-line bg-surface px-3.5 py-2.5 text-[12px] text-ink-soft">
@@ -218,10 +166,10 @@ function LegacyCriteria() {
       )}
 
       {/* Daftar segmen untuk HP: mulai dari sini, matriks lengkap di bawah */}
-      <section aria-labelledby="daftar-edit" className="work-panel mt-5 p-4 md:hidden">
+      <section aria-labelledby="daftar-edit" className="mt-5 border border-line bg-ground p-4 md:hidden">
         <h2 id="daftar-edit" className="headline text-ink">Pilih segmen untuk diedit</h2>
         <ul className="mt-2 divide-y divide-line">
-          {visibleAlternatives.map((alt) => (
+          {dataset.alternatives.map((alt) => (
             <li key={alt.id} className="flex items-center justify-between gap-3 py-2.5">
               <span className="min-w-0 text-[13px]"><strong>{alt.id}</strong> · {alt.nama_segmen}</span>
               <button type="button" className="btn btn-quiet btn-sm"
@@ -230,9 +178,6 @@ function LegacyCriteria() {
               </button>
             </li>
           ))}
-          {visibleAlternatives.length === 0 && (
-            <li className="py-4 text-[13px] text-ink-soft">Tidak ada lokasi yang cocok dengan pencarian.</li>
-          )}
         </ul>
       </section>
 
@@ -240,35 +185,27 @@ function LegacyCriteria() {
         aria-controls="matriks-kriteria" onClick={() => setShowMatrix(!showMatrix)}>
         {showMatrix ? "Sembunyikan matriks" : "Lihat matriks lengkap"}
       </button>
-      <section id="matriks-kriteria" className={`work-panel mt-5 p-4 sm:p-6 ${showMatrix ? "" : "hidden md:block"}`}>
+      <section id="matriks-kriteria" className={`mt-5 border border-line bg-surface p-4 sm:p-6 ${showMatrix ? "" : "hidden md:block"}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
           <h2 className="headline text-ink">
             Matriks kriteria
           </h2>
         </div>
 
-        <div className="relative mt-4 overflow-x-auto border border-line" tabIndex={0} role="region" aria-label="Tabel Matriks Keputusan">
-          <table className="data-table w-full min-w-[760px] table-fixed border-collapse text-left">
-            <colgroup>
-              <col style={{ width: "14%" }} />
-              {columns.map(({ kode }) => <col key={kode} style={{ width: "8%" }} />)}
-              <col style={{ width: "8%" }} />
-              <col style={{ width: "6%" }} />
-            </colgroup>
+        <div className="mt-4 overflow-x-auto border border-line" tabIndex={0} role="region" aria-label="Tabel Matriks Keputusan">
+          <table className="data-table w-full min-w-[760px] border-collapse text-left">
             <thead>
               <tr>
                 <th scope="col" className="px-3 py-2.5">Segmen</th>
-                {columns.map(({ kode, nama, satuan }) => <th key={kode} scope="col" title={nama} className="criteria-column px-3 py-2.5 text-right">
-                  <span aria-hidden="true">{CRITERIA_SHORT[kode] ?? nama} ({kode})</span>
-                  <span className="sr-only">{nama} ({kode})</span>
-                  <span className="block font-normal text-ink-soft">{satuan}</span>
+                {columns.map(({ kode, nama, satuan }) => <th key={kode} scope="col" className="criteria-column px-3 py-2.5 text-right">
+                  {nama} ({kode}) <span className="block font-normal text-ink-soft">{satuan}</span>
                 </th>)}
                 <th scope="col" className="px-3 py-2.5 text-right">Biaya (Rp jt)</th>
                 <th scope="col" className="px-3 py-2.5 text-right"><span className="sr-only">Aksi</span></th>
               </tr>
             </thead>
             <tbody>
-              {visibleAlternatives.map((alt) => {
+              {dataset.alternatives.map((alt) => {
                 const val = dataset.values[alt.id] ?? { kriteria: {}, c9: 3, biaya_rp: 0 };
                 const isSelected = alt.id === selectedAltId;
 
@@ -297,13 +234,6 @@ function LegacyCriteria() {
                   </tr>
                 );
               })}
-              {visibleAlternatives.length === 0 && (
-                <tr>
-                  <td colSpan={columns.length + 3} className="px-3 py-8 text-center text-[13px] text-ink-soft">
-                    Tidak ada lokasi yang cocok. Ubah kata kunci atau matikan filter.
-                  </td>
-                </tr>
-              )}
             </tbody>
           </table>
         </div>
@@ -312,7 +242,7 @@ function LegacyCriteria() {
 
       {/* Form + bukti */}
       <div className="mt-5 grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
-        <section className="work-panel space-y-5 p-4 sm:p-6 lg:sticky lg:top-[118px] lg:col-span-7">
+        <section className="space-y-5 border border-line bg-ground p-4 sm:p-6 lg:sticky lg:top-[118px] lg:col-span-7">
           <div>
             <h2 id="form-edit-title" ref={formHeading} tabIndex={-1} className="headline scroll-mt-32 text-ink">
               Edit nilai · {selectedAlt.id} {selectedAlt.nama_segmen}
@@ -415,7 +345,7 @@ function LegacyCriteria() {
           </div>
         </section>
 
-        <section className="work-panel p-4 sm:p-6 lg:col-span-5" aria-labelledby="criteria-preview">
+        <section className="border border-line bg-surface p-4 sm:p-6 lg:col-span-5" aria-labelledby="criteria-preview">
           <h2 id="criteria-preview" className="headline">Pratinjau peringkat</h2>
           <ol className="mt-3 divide-y divide-line border-y border-line">
             {result.allocation.items.map((item) => {

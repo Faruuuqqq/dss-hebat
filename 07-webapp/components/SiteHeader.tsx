@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isResultsPath } from "./ResultsNav";
-import { ThemeToggle } from "./ThemeToggle";
 
 const destinations = [
   { href: "/dashboard", label: "Ringkasan" },
@@ -65,7 +64,7 @@ export function SiteHeader() {
 
   return (
     <>
-      <header className="site-header" data-landing={isLanding}>
+      <header className="site-header">
         <div className="navigation-frame">
           <Link href="/" aria-label="SiPrioCCTV Jatinangor · Beranda" aria-current={isLanding ? "page" : undefined}
             className="navigation-brand">
@@ -73,18 +72,12 @@ export function SiteHeader() {
             <span className="display-face" translate="no">SiPrioCCTV</span>
           </Link>
           {isLanding ? (
-            <div className="editorial-navigation">
-              <nav aria-label="Bagian beranda" className="editorial-anchors">
-                <Link href="/#latar-belakang">Konteks Jatinangor</Link>
-                <Link href="/#metode-keputusan">Metode</Link>
-              </nav>
-              <ThemeToggle />
-              <Link href="/dashboard" className="btn editorial-primary btn-sm">Buka dashboard</Link>
-            </div>
+            <Link href="/dashboard" className="btn btn-primary btn-sm">
+              Buka Dashboard
+            </Link>
           ) : (
             <>
               <nav aria-label="Navigasi utama" className="hidden items-stretch md:flex">{links()}</nav>
-              <ThemeToggle />
               <button type="button" aria-label={open ? "Tutup menu navigasi" : `Buka menu navigasi · halaman ${activeLabel ?? "Beranda"}`} aria-expanded={open} aria-controls="mobile-menu"
                 className="nav-toggle md:hidden" onClick={() => { dialog.current?.showModal(); setOpen(true); }}>
                 <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">

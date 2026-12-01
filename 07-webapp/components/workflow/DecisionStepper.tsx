@@ -28,10 +28,10 @@ export function DecisionStepper({ current }: { current?: Step }) {
     <nav aria-label="Tahapan analisis" className="dss-stepper border-b border-line bg-ground">
       <div className="frame py-2.5">
         <div className="flex items-center justify-between gap-2 md:hidden">
-          <p className="text-sm font-medium text-ink-soft">
+          <p className="font-mono text-[11px] uppercase tracking-[0.06em] text-ink-soft">
             {current
               ? `Langkah ${currentIndex + 1} dari ${STEPS.length} · ${STEP_META[current].label}`
-              : "Tahapan analisis"}
+              : "Alur 4 langkah keputusan"}
           </p>
           <button
             type="button"

@@ -551,7 +551,7 @@ export function PriorityMapGIS({ onSelect, onOpenSchematic }: { onSelect: (id: s
           </span>
         )}
       </div>
-      <p id="recenter-hint" className={hasValidCoordinates ? "sr-only" : "text-sm text-ink-soft"}>
+      <p id="recenter-hint" className="text-[11px] text-ink-soft">
         {hasValidCoordinates
           ? "Memusatkan ke titik terpilih, atau menampilkan seluruh kandidat bila belum ada pilihan."
           : "Pusatkan kembali nonaktif karena belum ada kandidat dengan koordinat valid."}

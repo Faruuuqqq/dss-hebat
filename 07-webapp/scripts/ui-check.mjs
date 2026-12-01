@@ -67,7 +67,7 @@ await page.screenshot({ path: ".shots/screen-0-landing.png", fullPage: true });
 chk(
   "judul beranda",
   (await page.locator("main h1").textContent())?.trim(),
-  "Prioritas CCTV di Jatinangor."
+  "Prioritas CCTV di Jatinangor"
 );
 chk("beranda tanpa toolbar dataset", (await page.locator(".toolbar").count()), 0);
 chk(
@@ -83,7 +83,7 @@ await page.screenshot({ path: ".shots/screen-1-dashboard.png", fullPage: true })
 
 chk("judul dashboard", (await page.locator("main h1").textContent())?.trim(), "Prioritas CCTV Jatinangor");
 const pageText = await page.innerText("main");
-chk("daftar ringkas memuat 5 peringkat teratas", (await page.locator("#panel-peringkat .ranking-list li").count()), 5);
+chk("daftar ringkas hanya Fase 1", (await page.locator("#panel-peringkat .ranking-list li").count()), 2);
 chk("modal lengkap memuat 5 segmen", (await page.locator("dialog .ranking-list li").count()), 5);
 chk("KPI urgensi tertinggi A3", pageText.includes("A3") && pageText.includes("0,7674"), true);
 chk("status simulasi terlihat", pageText.includes("[SIMULASI]"), true);

@@ -91,19 +91,21 @@ await withPage("LP-01 struktur landing", { width: 1440, height: 1000 }, async (p
   ok(positions.every((value) => Number.isFinite(value)), "LP-01 semua section wajib ada", String(positions));
   ok(positions.every((value, index) => index === 0 || value > positions[index - 1]), "LP-01 urutan section sesuai");
 
-  const title = await page.locator("#hero-title").innerText();
-  ok(normalize(title) === "Prioritas CCTV di Jatinangor.", "LP-01 judul menjelaskan tugas dan lokasi");
-  const example = page.getByRole("region", { name: "Contoh keputusan" });
-  const exampleText = normalize(await example.innerText());
-  ok(exampleText.includes("[SIMULASI]") && exampleText.includes("Rp14,0 jt"), "LP-01 keputusan contoh memuat status simulasi dan biaya");
-  ok((await example.locator(".example-locations details").count()) === 2, "LP-01 rekomendasi kedua lokasi Fase 1 tersedia");
+  const text = normalize(await page.locator(".landing").innerText());
+  const opening = "SIPRIO CCTV membantu Anda mengevaluasi alternatif berdasarkan kriteria yang dipilih, mengolah penilaian, dan menyajikan hasil rekomendasi sebagai bahan pertimbangan dalam mengambil keputusan.";
+  ok(text.includes(opening), "LP-01 kalimat pembuka persis");
+  ok((await page.locator(".landing table").count()) === 0, "LP-01 tidak ada tabel/matriks di landing");
+  ok(!/matriks|λ|CR\s*=|eigenvector|\bC1\b|0,6445|skor/i.test(text), "LP-01 tidak ada rumus/skor/hasil hitung");
 
-  // Footer memakai label yang sama untuk navigasi; CTA yang dimaksud ada di header + main.
-  const primary = page.locator(".site-header, main").getByRole("link", { name: /^Buka dashboard$/i });
-  const destinations = await primary.evaluateAll((links) => links.map((link) => link.getAttribute("href")));
-  ok(destinations.length === 3 && destinations.every((href) => href === "/dashboard"), "LP-02 CTA utama menuju dashboard");
-  const method = page.getByRole("link", { name: "Pelajari metode" });
-  ok(await method.getAttribute("href") === "#metode-keputusan", "LP-02 CTA sekunder menuju metode");
+  const ctas = await page.locator(".landing a.btn, .navigation-frame a.btn").evaluateAll((links) =>
+    links.map((link) => ({ label: link.textContent?.trim(), href: link.getAttribute("href") })),
+  );
+  ok(ctas.length > 0 && ctas.every((cta) => /^buka dashboard$/i.test(cta.label ?? "")), "LP-02 hanya CTA Buka Dashboard", JSON.stringify(ctas));
+  ok(ctas.every((cta) => (cta.href ?? "").startsWith("/dashboard")), "LP-02 semua CTA menuju dashboard");
+  const landingCtas = await page.locator(".landing a.btn").evaluateAll((links) =>
+    links.map((link) => link.getAttribute("href")),
+  );
+  ok(landingCtas.length === 2 && landingCtas.every((href) => href === "/dashboard"), "LP-02 hero + CTA akhir mengulang tujuan yang sama", JSON.stringify(landingCtas));
 
   const hero = page.locator("img[src*='jatinangor-hero']").first();
   ok((await hero.count()) === 1, "LP-02 hero image ada");
@@ -162,7 +164,7 @@ await withPage("DB-01 dashboard map-first desktop", { width: 1440, height: 1000 
   const rankingTop = await page.evaluate(() => document.getElementById("panel-peringkat")?.getBoundingClientRect().top ?? 0);
   ok(metrics.mapTop < rankingTop, "DB-01 peta di atas peringkat");
   const ratio = metrics.mapWidth / metrics.gridWidth;
-  ok(ratio >= 0.56 && ratio <= 0.6, "DB-01 peta memakai 7 dari 12 kolom", ratio.toFixed(3));
+  ok(ratio >= 0.6 && ratio <= 0.72, "DB-01 peta ≈ 2/3 lebar konten", ratio.toFixed(3));
 });
 
 await withPage("DB-01 dashboard mobile", { width: 390, height: 844 }, async (page) => {
@@ -180,7 +182,7 @@ await withPage("DB-01 dashboard mobile", { width: 390, height: 844 }, async (pag
     };
   });
   ok(metrics.titleSize >= 26 && metrics.titleSize <= 32, "DB-01 judul 26–32 px mobile", String(metrics.titleSize));
-  ok(metrics.order[0] < metrics.order[2] && metrics.order[2] < metrics.order[1], "DB-01 urutan mobile peta→peringkat→Fase 1", JSON.stringify(metrics.order));
+  ok(metrics.order[0] < metrics.order[1] && metrics.order[1] < metrics.order[2], "DB-01 urutan mobile peta→Fase 1→peringkat", JSON.stringify(metrics.order));
   ok(metrics.overflow <= 1, "DB-01 tanpa overflow horizontal mobile", String(metrics.overflow));
 });
 
@@ -282,12 +284,11 @@ await withPage("DB-04 Fase 1 dan modal", { width: 1440, height: 1000 }, async (p
   await open(page, "/dashboard");
   await dashboardReady(page);
   const alternatives = await page.locator(".candidate-marker").count();
-  const rankingRows = await page.locator("#panel-peringkat .ranking-list .ranking-row").count();
-  const phaseOneRows = await page.locator("#ringkasan-fase .phase-picks li").count();
+  const faseRows = await page.locator("#panel-peringkat .ranking-list .ranking-row").count();
   const modalButton = page.getByRole("button", { name: /Lihat Selengkapnya/i });
   const modalLabel = normalize(await modalButton.innerText());
   const modalTotal = Number(modalLabel.match(/\((\d+) lokasi\)/)?.[1] ?? 0);
-  ok(rankingRows === Math.min(5, alternatives), "DB-04 daftar urgensi memuat maksimal 5 lokasi", `${rankingRows}/${alternatives}`);
+  ok(faseRows <= alternatives, "DB-04 daftar Fase 1 tidak melebihi jumlah alternatif", `${faseRows}/${alternatives}`);
   ok(modalTotal === alternatives, "DB-04 label modal menyebut semua alternatif", String(modalTotal));
 
   await modalButton.click();
@@ -299,7 +300,7 @@ await withPage("DB-04 Fase 1 dan modal", { width: 1440, height: 1000 }, async (p
   ok(/Skor|0,\d{3,}/.test(dialogText), "DB-04 modal menampilkan skor TOPSIS");
   ok(/Fase|Tidak dialokasikan|Tidak Layak/i.test(dialogText), "DB-04 modal menampilkan fase/status");
   const modalPhase1 = await dialog.locator(".ranking-row").filter({ hasText: /Fase 1/ }).count();
-  ok(modalPhase1 === phaseOneRows, "DB-04 Fase 1 konsisten dengan rekomendasi", `${modalPhase1}/${phaseOneRows}`);
+  ok(modalPhase1 === faseRows, "DB-04 Fase 1 konsisten dengan daftar ringkas", `${modalPhase1}/${faseRows}`);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(200);
   ok(!(await dialog.evaluate((element) => element.open)), "DB-04 Escape menutup modal");
@@ -323,9 +324,8 @@ await withPage("DB-04 anggaran tidak mengubah skor", { width: 1440, height: 1000
   await dashboardReady(page);
   const faseText = normalize(await page.locator("#ringkasan-fase").innerText());
   ok(/Belum ada lokasi yang masuk Fase 1/i.test(faseText), "DB-04 Fase 1 kosong ditampilkan dengan alasan", faseText.slice(0, 120));
-  const phaseOneRows = await page.locator("#ringkasan-fase .phase-picks li").count();
-  ok(phaseOneRows === 0, "DB-04 Fase 1 kosong saat anggaran tidak cukup", String(phaseOneRows));
-  ok((await page.locator("#panel-peringkat .ranking-row").count()) > 0, "DB-04 peringkat urgensi tetap tersedia");
+  const faseRows = await page.locator("#panel-peringkat .ranking-row").count();
+  ok(faseRows === 0, "DB-04 tidak memasukkan kandidat palsu ke Fase 1", String(faseRows));
 });
 
 // ---------------------------------------------------------------- DK-01
@@ -422,7 +422,7 @@ await withPage("PB-01/PB-02 AHP", { width: 1440, height: 1000 }, async (page) =>
   await page.waitForSelector("#dataset-preset-select");
   await page.selectOption("#dataset-preset-select", "naskah_uts");
   await page.waitForTimeout(400);
-  await page.getByLabel("Navigasi utama").getByRole("link", { name: "Bobot kriteria", exact: true }).click();
+  await page.getByRole("link", { name: "Bobot kriteria", exact: true }).click();
   await page.waitForTimeout(500);
   const flatTable = page.locator("[aria-label='Tabel bobot kriteria TOPSIS']");
   const c1Row = flatTable.locator("tbody tr").filter({ hasText: "C1" }).first();
@@ -439,7 +439,7 @@ await withPage("PB-01/PB-02 AHP", { width: 1440, height: 1000 }, async (page) =>
   ok(approx !== c1Eigen, "PB-02 aproksimasi rata-rata baris terpisah dari eigenvector", `${approx} vs ${c1Eigen}`);
 
   // Bobot yang sama dipakai TOPSIS.
-  await page.getByLabel("Navigasi utama").getByRole("link", { name: "Hasil & rencana" }).click();
+  await page.getByRole("link", { name: "Hasil & rencana" }).click();
   await page.waitForTimeout(500);
   const firstTrace = page.locator("[aria-label='Tabel Hasil TOPSIS'] details.trace-panel").first();
   await firstTrace.locator("summary").click();
@@ -535,13 +535,12 @@ await withPage("HS-05 buka skenario di hasil", { width: 1440, height: 1000 }, as
 
 await withPage("HS-05 segmen bertahan saat ganti preset", { width: 1440, height: 1000 }, async (page) => {
   await open(page, "/hasil?segmen=A1");
-  await page.getByRole("link", { name: "Kembali ke dashboard (A1)" }).click();
+  await page.locator("a[href='/dashboard']").first().click();
   await page.waitForSelector("#dataset-preset-select");
   await page.selectOption("#dataset-preset-select", "naskah_uts");
-  // Dashboard tidak lagi menampilkan bar status alur; tunggu panel keputusan siap.
-  await page.getByRole("link", { name: "Mengapa lokasi ini dipilih?" }).waitFor();
-  await page.getByRole("link", { name: "Mengapa lokasi ini dipilih?" }).click();
-  await page.waitForURL("**/hasil?**");
+  await page.waitForTimeout(400);
+  await page.locator("a[href^='/hasil']").first().click();
+  await page.waitForTimeout(600);
   const segment = new URL(page.url()).searchParams.get("segmen");
   ok(segment === "A1", "HS-05 segmen A1 tidak jatuh ke A3 saat preset diganti", page.url());
 });

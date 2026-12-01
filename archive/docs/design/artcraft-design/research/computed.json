@@ -1,0 +1,617 @@
+{
+  "shots": [
+    "shots/w1440-00.png",
+    "shots/w1440-01.png",
+    "shots/w1440-02.png",
+    "shots/w1440-03.png",
+    "shots/w1440-04.png",
+    "shots/w1440-05.png",
+    "shots/w1440-06.png",
+    "shots/w1440-07.png",
+    "shots/w1440-08.png",
+    "shots/w768-00.png",
+    "shots/w768-01.png",
+    "shots/w768-02.png",
+    "shots/w768-03.png",
+    "shots/w768-04.png",
+    "shots/w768-05.png",
+    "shots/w768-06.png",
+    "shots/w768-07.png",
+    "shots/w768-08.png",
+    "shots/w768-09.png",
+    "shots/w768-10.png",
+    "shots/w768-11.png",
+    "shots/w390-00.png",
+    "shots/w390-01.png",
+    "shots/w390-02.png",
+    "shots/w390-03.png",
+    "shots/w390-04.png",
+    "shots/w390-05.png",
+    "shots/w390-06.png",
+    "shots/w390-07.png",
+    "shots/w390-08.png",
+    "shots/w390-09.png",
+    "shots/w390-10.png",
+    "shots/w390-11.png",
+    "shots/w390-12.png",
+    "shots/w390-13.png"
+  ],
+  "sections": [
+    {
+      "tag": "NAV",
+      "id": "site-nav",
+      "cls": "sticky top-0 left-0 z-50 w-full border-b border-line bg-bg/95 backdrop-blur-sm",
+      "top": 0,
+      "h": 49,
+      "bg": "oklab(0.958072 -0.0000606477 0.00415254 / 0.95)",
+      "color": "rgb(16, 16, 20)",
+      "pad": "0px",
+      "padTop": "0px",
+      "padBottom": "0px"
+    },
+    {
+      "tag": "SECTION",
+      "id": "hero",
+      "cls": "relative",
+      "top": 49,
+      "h": 852,
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(16, 16, 20)",
+      "pad": "0px",
+      "padTop": "0px",
+      "padBottom": "0px"
+    },
+    {
+      "tag": "SECTION",
+      "id": "apps",
+      "cls": "relative ",
+      "top": 901,
+      "h": 818,
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(16, 16, 20)",
+      "pad": "0px",
+      "padTop": "0px",
+      "padBottom": "0px"
+    },
+    {
+      "tag": "SECTION",
+      "id": "lineup",
+      "cls": "relative ",
+      "top": 1719,
+      "h": 2857,
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(16, 16, 20)",
+      "pad": "0px",
+      "padTop": "0px",
+      "padBottom": "0px"
+    },
+    {
+      "tag": "SECTION",
+      "id": "principles",
+      "cls": "relative ",
+      "top": 4575,
+      "h": 914,
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(16, 16, 20)",
+      "pad": "0px",
+      "padTop": "0px",
+      "padBottom": "0px"
+    },
+    {
+      "tag": "SECTION",
+      "id": "studio",
+      "cls": "relative ",
+      "top": 5489,
+      "h": 585,
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(16, 16, 20)",
+      "pad": "0px",
+      "padTop": "0px",
+      "padBottom": "0px"
+    },
+    {
+      "tag": "SECTION",
+      "id": "start",
+      "cls": "relative ",
+      "top": 6075,
+      "h": 506,
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(16, 16, 20)",
+      "pad": "0px",
+      "padTop": "0px",
+      "padBottom": "0px"
+    },
+    {
+      "tag": "FOOTER",
+      "id": "",
+      "cls": "border-t border-line",
+      "top": 6580,
+      "h": 749,
+      "bg": "rgba(0, 0, 0, 0)",
+      "color": "rgb(16, 16, 20)",
+      "pad": "0px",
+      "padTop": "0px",
+      "padBottom": "0px"
+    }
+  ],
+  "nav": {
+    "height": 49,
+    "bg": "oklab(0.958072 -0.0000606477 0.00415254 / 0.95)",
+    "blur": "blur(8px)",
+    "border": "1px solid rgba(16, 16, 20, 0.16)",
+    "pad": "0px",
+    "linkSize": "16px",
+    "linkFamily": "Inter, \"Inter Fallback\", system-ui, sans-serif",
+    "linkLS": "normal",
+    "linkTT": "none",
+    "linkColor": "rgb(16, 16, 20)",
+    "linkWeight": "400",
+    "buttonHTML": "<button id=\"radix-_R_2ailb_-trigger-radix-_R_mailb_\" data-state=\"closed\" aria-expanded=\"false\" class=\"group flex h-full items-center px-2.5 hud-label whitespace-nowrap text-muted hover:text-ink focus:outline-none\" data-radix-collection-item=\"\"><span class=\"flex items-center gap-1.5 px-1.5 py-0.5 group-hover:bg-invert-bg group-hover:text-invert-fg\">Studio<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" class=\"lucide lucide-chevron-down h-3 w-3 group-data-[state=open]:rotate-180\" aria-hidden=\"true\"><path d=\"m6 9 6 6 6-6\"></path></svg></span></button>"
+  },
+  "palette": [
+    [
+      "color:rgb(16, 16, 20)",
+      648
+    ],
+    [
+      "border:rgb(16, 16, 20)",
+      593
+    ],
+    [
+      "color:rgba(16, 16, 20, 0.62)",
+      264
+    ],
+    [
+      "border:rgba(16, 16, 20, 0.62)",
+      193
+    ],
+    [
+      "border:rgba(16, 16, 20, 0.16)",
+      163
+    ],
+    [
+      "color:rgb(0, 0, 0)",
+      144
+    ],
+    [
+      "border:rgb(0, 0, 0)",
+      144
+    ],
+    [
+      "bg:rgb(233, 232, 228)",
+      119
+    ],
+    [
+      "bg:rgb(16, 16, 20)",
+      115
+    ],
+    [
+      "color:rgb(22, 89, 196)",
+      95
+    ],
+    [
+      "border:rgb(22, 89, 196)",
+      87
+    ],
+    [
+      "color:color(srgb 0.616863 0.614314 0.606667)",
+      55
+    ],
+    [
+      "border:color(srgb 0.616863 0.614314 0.606667)",
+      55
+    ],
+    [
+      "color:rgba(16, 16, 20, 0.42)",
+      54
+    ],
+    [
+      "border:rgba(16, 16, 20, 0.42)",
+      54
+    ],
+    [
+      "bg:rgb(242, 241, 238)",
+      41
+    ],
+    [
+      "color:rgb(242, 241, 238)",
+      26
+    ],
+    [
+      "border:rgb(242, 241, 238)",
+      23
+    ],
+    [
+      "bg:rgba(16, 16, 20, 0.16)",
+      9
+    ],
+    [
+      "border:rgba(16, 16, 20, 0.4)",
+      4
+    ],
+    [
+      "bg:oklab(0.958072 -0.0000606477 0.00415254 / 0.6)",
+      4
+    ],
+    [
+      "color:rgb(26, 91, 196)",
+      3
+    ],
+    [
+      "color:rgb(184, 58, 36)",
+      3
+    ],
+    [
+      "color:rgb(106, 63, 214)",
+      3
+    ],
+    [
+      "color:rgb(138, 88, 0)",
+      3
+    ],
+    [
+      "color:rgb(183, 2, 40)",
+      3
+    ],
+    [
+      "color:rgb(176, 32, 108)",
+      3
+    ],
+    [
+      "color:rgb(112, 101, 0)",
+      3
+    ],
+    [
+      "color:rgb(69, 112, 8)",
+      3
+    ],
+    [
+      "color:rgb(1, 122, 84)",
+      3
+    ],
+    [
+      "color:rgb(156, 74, 21)",
+      3
+    ],
+    [
+      "color:rgb(14, 102, 116)",
+      3
+    ],
+    [
+      "color:rgb(11, 111, 130)",
+      3
+    ],
+    [
+      "color:rgb(37, 62, 153)",
+      3
+    ],
+    [
+      "color:rgb(173, 67, 6)",
+      3
+    ]
+  ],
+  "type": [
+    {
+      "tag": "SPAN",
+      "text": "R",
+      "family": "Archivo",
+      "size": 95.4,
+      "weight": "750",
+      "ls": "normal",
+      "lh": "95.4px",
+      "tt": "none",
+      "color": "rgb(0, 0, 0)"
+    },
+    {
+      "tag": "H2",
+      "text": "Build it with us.",
+      "family": "Archivo",
+      "size": 72,
+      "weight": "620",
+      "ls": "-2.88px",
+      "lh": "70.56px",
+      "tt": "none",
+      "color": "rgb(0, 0, 0)"
+    },
+    {
+      "tag": "SPAN",
+      "text": "with us",
+      "family": "Archivo",
+      "size": 72,
+      "weight": "620",
+      "ls": "-2.88px",
+      "lh": "70.56px",
+      "tt": "none",
+      "color": "rgb(22, 89, 196)"
+    },
+    {
+      "tag": "H2",
+      "text": "Seventeen apps. One craft.",
+      "family": "Archivo",
+      "size": 60,
+      "weight": "620",
+      "ls": "-2.1px",
+      "lh": "61.2px",
+      "tt": "none",
+      "color": "rgb(0, 0, 0)"
+    },
+    {
+      "tag": "SPAN",
+      "text": "One craft.",
+      "family": "Archivo",
+      "size": 60,
+      "weight": "620",
+      "ls": "-2.1px",
+      "lh": "61.2px",
+      "tt": "none",
+      "color": "rgb(0, 0, 0)"
+    },
+    {
+      "tag": "SPAN",
+      "text": "images and video",
+      "family": "\"Instrument Serif\"",
+      "size": 60,
+      "weight": "400",
+      "ls": "-2.1px",
+      "lh": "61.2px",
+      "tt": "none",
+      "color": "rgb(0, 0, 0)"
+    },
+    {
+      "tag": "H1",
+      "text": "Capable open source tools.",
+      "family": "Archivo",
+      "size": 36,
+      "weight": "620",
+      "ls": "-1.08px",
+      "lh": "37.8px",
+      "tt": "none",
+      "color": "rgb(0, 0, 0)"
+    },
+    {
+      "tag": "SPAN",
+      "text": "C",
+      "family": "Archivo",
+      "size": 34,
+      "weight": "620",
+      "ls": "normal",
+      "lh": "34px",
+      "tt": "none",
+      "color": "color(srgb 0.616863 0.614314 0.606667)"
+    },
+    {
+      "tag": "SPAN",
+      "text": "PhotoCraft",
+      "family": "Archivo",
+      "size": 30,
+      "weight": "620",
+      "ls": "-0.9px",
+      "lh": "36px",
+      "tt": "none",
+      "color": "rgb(0, 0, 0)"
+    },
+    {
+      "tag": "H3",
+      "text": "More crafts on the way.",
+      "family": "Archivo",
+      "size": 30,
+      "weight": "620",
+      "ls": "-0.9px",
+      "lh": "31.5px",
+      "tt": "none",
+      "color": "rgb(0, 0, 0)"
+    },
+    {
+      "tag": "SPAN",
+      "text": "on the way",
+      "family": "Archivo",
+      "size": 30,
+      "weight": "620",
+      "ls": "-0.9px",
+      "lh": "31.5px",
+      "tt": "none",
+      "color": "rgb(22, 89, 196)"
+    },
+    {
+      "tag": "H3",
+      "text": "Open source",
+      "family": "Archivo",
+      "size": 24,
+      "weight": "620",
+      "ls": "-0.48px",
+      "lh": "32px",
+      "tt": "none",
+      "color": "rgb(0, 0, 0)"
+    },
+    {
+      "tag": "P",
+      "text": "Every Crafting App is written from scrat",
+      "family": "Inter",
+      "size": 18,
+      "weight": "400",
+      "ls": "normal",
+      "lh": "29.25px",
+      "tt": "none",
+      "color": "rgba(16, 16, 20, 0.62)"
+    },
+    {
+      "tag": "LI",
+      "text": "HOME",
+      "family": "Inter",
+      "size": 16,
+      "weight": "400",
+      "ls": "normal",
+      "lh": "24px",
+      "tt": "none",
+      "color": "rgb(16, 16, 20)"
+    },
+    {
+      "tag": "P",
+      "text": "Looking for AI images and video? See Art",
+      "family": "Inter",
+      "size": 16,
+      "weight": "400",
+      "ls": "normal",
+      "lh": "26px",
+      "tt": "none",
+      "color": "rgba(16, 16, 20, 0.62)"
+    },
+    {
+      "tag": "A",
+      "text": "See ArtCraft Studio",
+      "family": "Inter",
+      "size": 16,
+      "weight": "400",
+      "ls": "normal",
+      "lh": "26px",
+      "tt": "none",
+      "color": "rgb(16, 16, 20)"
+    },
+    {
+      "tag": "SPAN",
+      "text": "Recommended:",
+      "family": "Inter",
+      "size": 16,
+      "weight": "400",
+      "ls": "normal",
+      "lh": "26px",
+      "tt": "none",
+      "color": "rgb(16, 16, 20)"
+    },
+    {
+      "tag": "A",
+      "text": "PhotoCraft",
+      "family": "Inter",
+      "size": 16,
+      "weight": "400",
+      "ls": "normal",
+      "lh": "24px",
+      "tt": "none",
+      "color": "rgb(16, 16, 20)"
+    },
+    {
+      "tag": "H3",
+      "text": "PhotoCraft",
+      "family": "Inter",
+      "size": 16,
+      "weight": "400",
+      "ls": "normal",
+      "lh": "16px",
+      "tt": "none",
+      "color": "rgb(16, 16, 20)"
+    },
+    {
+      "tag": "A",
+      "text": "All launcher downloads (other architectu",
+      "family": "Inter",
+      "size": 14,
+      "weight": "400",
+      "ls": "normal",
+      "lh": "20px",
+      "tt": "none",
+      "color": "rgba(16, 16, 20, 0.62)"
+    },
+    {
+      "tag": "SPAN",
+      "text": "PhotoCraft",
+      "family": "Inter",
+      "size": 12,
+      "weight": "500",
+      "ls": "normal",
+      "lh": "16px",
+      "tt": "none",
+      "color": "rgba(16, 16, 20, 0.62)"
+    },
+    {
+      "tag": "A",
+      "text": "HOME",
+      "family": "\"Geist Mono\"",
+      "size": 11,
+      "weight": "500",
+      "ls": "1.65px",
+      "lh": "16.5px",
+      "tt": "uppercase",
+      "color": "rgb(16, 16, 20)"
+    },
+    {
+      "tag": "SPAN",
+      "text": "HOME",
+      "family": "\"Geist Mono\"",
+      "size": 11,
+      "weight": "500",
+      "ls": "1.65px",
+      "lh": "16.5px",
+      "tt": "uppercase",
+      "color": "rgb(242, 241, 238)"
+    },
+    {
+      "tag": "BUTTON",
+      "text": "STUDIO",
+      "family": "\"Geist Mono\"",
+      "size": 11,
+      "weight": "500",
+      "ls": "1.65px",
+      "lh": "16.5px",
+      "tt": "uppercase",
+      "color": "rgba(16, 16, 20, 0.62)"
+    },
+    {
+      "tag": "A",
+      "text": "LAUNCH APP",
+      "family": "\"Geist Mono\"",
+      "size": 11,
+      "weight": "700",
+      "ls": "1.32px",
+      "lh": "16.5px",
+      "tt": "uppercase",
+      "color": "rgb(242, 241, 238)"
+    },
+    {
+      "tag": "P",
+      "text": "MACOS · WINDOWS · LINUX",
+      "family": "\"Geist Mono\"",
+      "size": 11,
+      "weight": "500",
+      "ls": "1.65px",
+      "lh": "16.5px",
+      "tt": "uppercase",
+      "color": "rgba(16, 16, 20, 0.42)"
+    },
+    {
+      "tag": "BUTTON",
+      "text": "COPY LINK",
+      "family": "\"Geist Mono\"",
+      "size": 11,
+      "weight": "700",
+      "ls": "1.32px",
+      "lh": "16.5px",
+      "tt": "uppercase",
+      "color": "rgba(16, 16, 20, 0.62)"
+    },
+    {
+      "tag": "SPAN",
+      "text": "COPY LINK",
+      "family": "\"Geist Mono\"",
+      "size": 11,
+      "weight": "700",
+      "ls": "1.32px",
+      "lh": "16.5px",
+      "tt": "uppercase",
+      "color": "rgba(16, 16, 20, 0.62)"
+    }
+  ],
+  "misc": {
+    "bodyBg": "rgb(242, 241, 238)",
+    "bodyColor": "rgb(16, 16, 20)",
+    "bodyFont": "Inter, \"Inter Fallback\", system-ui, sans-serif",
+    "bodySize": "16px",
+    "bodyLh": "24px",
+    "mainPad": "0px",
+    "containerMaxWidth": "none",
+    "containerPad": "0px",
+    "containerWidth": 1440,
+    "docHeight": 7329,
+    "docWidth": 1440,
+    "heroHTML": "<section id=\"hero\" class=\"relative\"><div class=\"relative flex min-h-[calc(100svh-3rem)] flex-col\"><div aria-hidden=\"true\" class=\"absolute inset-0\"><div tabindex=\"-1\" style=\"position: absolute; width: 100%; height: 100%; overflow: hidden; pointer-events: none; inset: 0px;\"><div style=\"width: 100%; height: 100%;\"><canvas data-engine=\"three.js r184\" width=\"1440\" height=\"852\" style=\"display: block; width: 1440px; height: 852px;\"></canvas></div></div><p class=\"hud-label pointer-events-none absolute top-1/2 left-1/2 z-10 bg-invert-bg px-2 py-1 font-bold whitespace-nowrap text-invert-fg opacity-0\"></p></div><div class=\"pointer-events-none relative z-40 mx-auto flex w-full max-w-[1280px] flex-1 flex-col items-center justify-center px-6 md:px-10 py-36 md:py-10\"><div data-reveal-group=\"true\" class=\"relative flex w-full max-w-2xl flex-col items-center text-center\"><div aria-hidden=\"true\" class=\"absolute\" style=\"inset: -88px -128px; background: radial-gradient(closest-side, color-mix(in srgb, var(--bg) 78%, transparent), transparent); opacity: 1;\"></div><div class=\"pointer-events-none relative z-40 w-full\" style=\"container-type:inline-size\"><div aria-hidden=\"true\" class=\"absolute -inset-x-[6%] -inset-y-[34%]\" style=\"backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);mask-image:radial-gradient(closest-side, black 45%, transparent 100%);-webkit-mask-image:radial-gradient(closest-side, black 45%, transparent 100%)\"></div><div role=\"img\" aria-label=\"ARTCRAFT\" class=\"relative whitespace-pre text-ink-strong\" style=\"font-family: var(--font-archivo), system-ui, sans-serif; font-weight: 750; font-stretch: 125%; font-size: 95.4px; line-height: 1;\"><span aria-hidden=\"true\" class=\"wm-letter inline-block text-center\" style=\"padding-right: 0.05em; will-change: transform, opacity; text-shadow: 0 0 0.6vw color-mix(in srgb, var(--bg) 92%, transparent), 0 0.25vw 2.4vw color-mix(in srgb, var(--bg) 78%, transparent), 0 0.4vw 5vw color-mix(in srgb, var(--bg) 55%, transparent); width: 84.4375px; opacity: 1; transform: translate3d(0px, 0px, 0px) rotate(0deg) scale(1); font-weight: 750; font-stretch: 125%; color: var(--ink-strong);\"><svg viewBox=\"0 0 116.34 97.5\" fill=\"currentColor\" aria-hidden=\"true\" style=\"display:inline-block;width:0.8352615384615385em;height:0.7em;vertical-align:-0.006em;filter:drop-shadow(0 0 0.3vw color-mix(in srgb, var(--bg) 85%, transparent)) drop-shadow(0 0.2vw 1.6vw color-mix(in srgb, var(--bg) 60%, transparent))\"><path d=\"M104.28,49.49L81.55,0h-31.23l-3.17,4.76L14.75,53.63,0,75.85l21.55,21.55,63.79-36.94,16.99,37.04,14.01-21.74-12.06-26.27ZM32.89,65.66l32.42-48.87,10.91,23.77-43.32,25.09Z\"></path></svg></span><span aria-hidden=\"true\" class=\"wm-letter inline-block text-center\" style=\"will-change: transform, opacity; text-shadow: 0 0 0.6vw color-mix(in srgb, var(--bg) 92%, transparent), 0 0.25vw 2.4vw color-mix(in srgb, var(--bg) 78%, transparent), 0 0.4vw 5vw color-mix(in srgb, var(--bg) 55%, transparent); width: 88.625px; opacity: 1; transform: translate3d(0px, 0px, 0px) rotate(0deg) scale(1); font-weight: 750; font-stretch: 125%; color: var(--ink-strong);\">R</span><span aria-hidden=\"true\" class=\"wm-letter inline-block text-center\" style=\"will-change: transform, opacity; text-shadow: 0 0 0.6vw color-mix(in srgb, var(--bg) 92%, transparent), 0 0.25vw 2.4vw color-mix(in srgb, var(--bg) 78%, transparent), 0 0.4vw 5vw color-mix(in srgb, var(--bg) 55%, transparent); width: 79.9375px; opacity: 1; transform: translate3d(0px, 0px, 0px) rotate(0deg) scale(1); font-weight: 750; font-stretch: 125%; color: var(--ink-strong);\">T</span><span aria-hidden=\"true\" class=\"wm-letter inline-block text-center\" style=\"will-change: transform, opacity; text-shadow: 0 0 0.6vw color-mix(in srgb, var(--bg) 92%, transparent), 0 0.25vw 2.4vw color-mix(in srgb, var(--bg) 78%, transparent), 0 0.4vw 5vw color-mix(in srgb, var(--bg) 55%, transparent); width: 89.9688px; opacity: 1; transform: translate3d(0px, 0px, 0px) rotate(0deg) scale(1); font-weight: 750; font-stretch: 125%; color: var(--ink-strong);\">C</span><span aria-hidden=\"true\" class=\"wm-letter inline-block text-center\" style=\"will-change: transform, opacity; text-shadow: 0 0 0.6vw color-mix(in srgb, var(--bg) 92%, transparent), 0 0.25vw 2.4vw color-mix(in srgb, var(--bg) 78%, transparent), 0 0.4vw 5vw color-mix(in srgb, var(--bg) 55%, transparent); width: 88.625px; opacity: 1; transform: translate3d(0px, 0px, 0px) rotate(0deg) scale(1); font-weight: 750; font-stretch: 125%; color: var(--ink-strong);\">R</span><span aria-hidden=\"true\" class=\"wm-letter inline-block text-center\" style=\"will-change: transform, opacity; text-shadow: 0 0 0.6vw color-mix(in srgb, var(--bg) 92%, transparent), 0 0.25vw 2.4vw color-mix(in srgb, var(--bg) 78%, transparent), 0 0.4vw 5vw color-mix(in srgb, var(--bg) 55%, transparent); width: 88.25px; opacity: 1; transform: translate3d(0px, 0px, 0px) rotate(0deg) scale(1); font-weight: 750; font-stretch: 125%; color: var(--ink-strong);\">A</span><span aria-hid"
+  }
+}
