@@ -2,64 +2,22 @@
 
 Implementasi aplikasi DSS (*Decision Support System*) prioritisasi penempatan kamera CCTV di permukiman mahasiswa Jatinangor berbasis **Next.js 16 (App Router) + TypeScript + Tailwind CSS 4 + Leaflet/OpenStreetMap**.
 
-Aplikasi mengimplementasikan model keputusan **AHP–TOPSIS** multi-kriteria dengan alokasi anggaran bertahap dan uji sensitivitas *one-at-a-time* (OAT), mereproduksi antarmuka mockup [`SiPrioCCTV Jatinangor.html`](../SiPrioCCTV%20Jatinangor.html) dan dataset [`Dataset_Ilustratif_DSS_CCTV_Jatinangor.xlsx`](../Dataset_Ilustratif_DSS_CCTV_Jatinangor.xlsx).
+## Fitur
 
----
+- Dashboard menampilkan peringkat, fase pemasangan, plafon, dan rekomendasi pada peta Leaflet/OpenStreetMap atau skema 2D.
+- Buat skenario dari preset Jatinangor atau daftar titik kosong. Isi C1–C9 dan biaya, hitung prioritas, lalu simpan hasil dengan nama. Skenario dan foto disimpan di browser.
+- Data Kriteria, Pembobotan, Hasil, Bandingkan, dan Sensitivitas menyediakan jalur untuk meninjau dan menjelaskan keputusan.
+- Preset `naskah_uts` memakai AHP datar 8×8 untuk paritas dengan naskah. Preset `ilustratif` memakai pembobotan hierarki tiga klaster untuk demo.
 
-## Fitur Utama
-
-1. **Layar keputusan SiPrioCCTV** (beranda + 6 layar kerja)
-   - **Beranda (`/`):** halaman masuk statis dengan cuplikan Simulasi Naskah UTS, cara kerja AHP–TOPSIS, serta sumber dan batas data.
-   - **Dashboard (`/dashboard`):** ringkasan Fase 1 dan plafon, peta GIS Jatinangor, serta peringkat TOPSIS dan alasan yang tersinkron.
-   - **Data Kriteria (`/kriteria`):** Matriks keputusan terkelompok (Risiko, Paparan, Spasial, Biaya & Kelayakan), form penyesuaian nilai alternatif, dan transparansi sumber data.
-   - **Pembobotan AHP (`/ahp`):** Matriks perbandingan klaster, status konsistensi Saaty (CR, $\lambda_{\max}$, RI), kuesioner slider Saaty untuk responden pakar/stakeholder, kartu bobot global kriteria, dan jejak normalisasi AHP.
-   - **Hasil & Anggaran (`/hasil`):** Tabel komprehensif TOPSIS ($D^+$, $D^-$, $CC$), jejak perhitungan per segmen (matriks → normalisasi → bobot → jarak → CC), alokasi bertahap dengan progress bar, pengaturan plafon dan ambang C9, serta keluaran CSV dan cetak PDF.
-   - **Bandingkan Skenario (`/perbandingan`)** membandingkan preset acuan dengan hasil aktif. Plafon uji pada layar ini tidak mengubah skenario aktif.
-   - **Uji Sensitivitas (`/sensitivitas`):** Simulasi OAT $\pm20\%$, visualisasi pergeseran peringkat, indikator pembalikan peringkat (*rank reversal*), dan tabel matriks 16 skenario.
-
-   Navbar menyediakan Dashboard, Data Kriteria, Pembobotan, dan Hasil. **Prioritas & Anggaran**, **Bandingkan**, dan **Sensitivitas** berada di navigasi lokal Hasil.
-
-   Pilih marker atau baris peringkat di Dashboard untuk memperbarui titik terpilih dan alasan singkat. Gunakan **Lihat rincian alasan** untuk menuju pembanding dan nilai kriteria. Di ponsel, berpindahlah antara tab **Peta** dan **Peringkat**. Tautan seperti `/dashboard?segmen=A3&panel=peringkat` langsung membuka pilihan dalam dataset aktif. Di Hasil, **Cetak / simpan PDF** membuka dialog cetak peramban untuk ringkasan keputusan.
-
-2. **Dua Preset Dataset:**
-   - **Preset `ilustratif` (Default):** Berbasis file Excel `Dataset_Ilustratif_DSS_CCTV_Jatinangor.xlsx` dengan AHP hierarki 3 klaster $\times$ 3 kelompok stakeholder (agregat rata-rata geometrik). Bobot global: C1 31,56%, C3 19,88%, C2 16,14%, C5 10,50%, C8 6,83%, C4 6,81%, C7 5,17%, C6 3,11%; TOPSIS A3 (0,7674) > A1 (0,5650) > A4 (0,4287) > A2 (0,4128) > A5 (0,1397).
-   - **Preset `naskah_uts`:** AHP datar $8 \times 8$ kanonik sesuai paper IEEE dan proposal UTS (C1 23,95%; TOPSIS A3 0,6445 > A1 0,5774 > A4 0,4995 > A2 0,4638 > A5 0,1820).
-
-3. **Peta GIS + Alternatif 2D:**
-   - Peta dasar **OpenStreetMap** interaktif (Leaflet, client-only) dengan titik segmen A1–A5, kamera CCTV eksisting, dan landmark riil (kampus/gate/halte).
-   - Tampilan alternatif **2D skematik (SVG)**; tampilan 3D Three.js sudah dihapus karena kurang informatif dibanding peta dasar nyata.
-   - Tiga mode pewarnaan: Urgensi ($CC$), Kelayakan teknis ($C_9$), dan Coverage gap ($C_7$). Radius 75 m adalah ilustrasi, bukan cakupan efektif kamera.
-
-4. **Skenario Saya (tambah titik tanpa mengubah preset):**
-   - **+ Tambah titik** membuka dialog dua langkah, **Lokasi** dan **Penilaian**. Isi lokasi sendiri atau pilih kandidat A6–A15 dari daftar. ID lokasi bebas dimulai dari A16 agar ID A6–A15 tetap merujuk ke daftar kandidat proyek.
-   - **Pilih lokasi dari peta** membuka peta sementara. Klik peta untuk mengisi koordinat dan kembali ke dialog, atau pilih **Kembali ke form** untuk mempertahankan isian sebelumnya.
-   - A9 memakai koordinat halte OpenStreetMap. A6–A15 menyertakan patokan publik dan tautan sumber; koordinat yang terisi adalah koordinat patokan, bukan klaim titik pemasangan final. Form meminta C1–C9 dan biaya sebelum segmen masuk Skenario Saya. [Audit koordinat](../08-docs/data-dan-sumber.md#104-audit-koordinat-web-a1a15)
-   - Skenario tersimpan di `localStorage` dan bertahan setelah muat ulang. Gunakan **Ekspor JSON** untuk mencadangkan skenario dan **Impor JSON** di Dashboard untuk memulihkan cadangan di browser lain. Berkas rusak ditolak dengan pesan validasi. Penggantian skenario aktif dan reset meminta konfirmasi.
-   - Di **Data Kriteria**, pilih **Simpan sebagai skenario** setelah mengedit nilai preset. **Impor CSV** menampilkan pratinjau sebelum memperbarui segmen yang sudah ada di skenario. CSV menerima pemisah koma atau titik koma, dengan kolom ID atau Kode, C1–C9, dan Biaya_Rp atau Biaya_JutaRp. [Contoh format dari dataset acuan](../05-aplikasi/data/alternatif-kriteria.csv).
-   - Segmen tambahan otomatis ikut AHP–TOPSIS, alokasi anggaran, sensitivitas, peta, dan ekspor CSV.
-
-5. **Data lokal dan rencana Supabase:**
-   - Aplikasi membaca preset dari JSON statis dan menyimpan skenario di browser. Pemilih **Peran** adalah kontrol untuk demo.
-   - Skema PostgreSQL, kebijakan RLS, data awal, dan repositori baca Supabase tersedia untuk pengembangan integrasi berikutnya. Store aplikasi masih menggunakan data lokal.
-
-6. **Aksesibilitas & Kerapian UI:**
-   - Memenuhi standar WCAG 2.1 AA (0 pelanggaran pada audit otomatis `axe-core`).
-   - Kontras warna teks, label form (`htmlFor`, `aria-label`), navigasi keyboard, dan tabel responsif.
-
-7. **Bahasa visual (ArtCraft Light, light mode saja):**
-   - Lembar kerja teknis: kertas hangat (`#f2f1ee`), hairline 1 px, sudut siku, satu aksen biru (`#2d81ff`, teks `#1659c4`), dan `color-scheme: light` yang dikunci (tidak ada dark mode).
-   - Tipografi Archivo (display, `wght 620` / `wdth 118%`), Inter untuk isi, dan Geist Mono untuk label HUD, nomor bab, chip, serta tombol.
-   - Wordmark besar dan orbit SVG statis berada di Beranda. Dashboard membuka layar dengan ringkasan keputusan, peta, dan peringkat.
-   - Skor TOPSIS dan subtotal anggaran ditonjolkan dengan angka tabular tebal dan aksen biru. Latar biru lembut menandai kolom keputusan serta pilihan aktif. Warna peringkat, fase, dan kelayakan disertai label angka atau status.
-   - Token visual terpusat di `app/globals.css`; warna data (peringkat, fase, klaster, status C9/gap) terpusat di `lib/palette.ts` dan hanya memakai hue dari `artcraft-design/DESIGN.md`.
-
----
+Lihat [acuan model](../archive/dss_revisi_markdown/dss_revisi.md), [sumber data dan audit koordinat](../archive/08-docs/data-dan-sumber.md), dan [contoh CSV](../archive/05-aplikasi/data/alternatif-kriteria.csv).
 
 ## Menjalankan Aplikasi
 
+Gunakan Node.js 24.
+
 ```bash
 cd 07-webapp
-npm install
+npm ci
 npm run dev          # Buka http://localhost:3000
 ```
 
@@ -67,7 +25,7 @@ Kompilasi produksi:
 
 ```bash
 npm run build
-npm start            # Default port 3000 (atau gunakan -p 3111)
+npm start            # Default port 3000 (atau npm start -- -p 3111)
 ```
 
 ---
@@ -83,7 +41,7 @@ npm run lint           # ESLint 9 (Next.js TypeScript config)
 npm run scenario-check # validasi data, persistensi, dan mesin dengan alternatif tambahan
 npm run parity         # 75 pemeriksaan paritas numerik (AHP, TOPSIS, Alokasi, Sensitivitas)
 
-# Uji peramban (jalankan `npm start -p 3111` lebih dulu):
+# Uji peramban (jalankan `npm start -- -p 3111` lebih dulu):
 npm run test:ui       # Uji interaksi beranda + 6 layar kerja di Chromium
 npm run test:bugs     # Regresi keandalan input angka NumberCell
 npm run test:scenario # Alur Skenario Saya: tambah titik, klik peta, reload, ekspor/impor, hapus
@@ -93,6 +51,8 @@ npm run test:a11y     # Audit aksesibilitas axe-core pada layar utama
 ```
 
 ---
+
+Skrip `node scripts/capture-mockups.mjs` menyimpan tangkapan baru ke `.shots/mockup/`.
 
 ## Konfigurasi Lingkungan (Deployment)
 
@@ -128,7 +88,7 @@ supabase db push
 │   ├── hasil/page.tsx         # Layar 4: Hasil TOPSIS, alokasi bertahap & CSV export
 │   ├── perbandingan/page.tsx  # Acuan dan simulasi anggaran berdampingan
 │   ├── sensitivitas/page.tsx  # Layar 6: Uji sensitivitas OAT ±20%
-│   ├── globals.css            # Token ArtCraft Light (warna, tipografi, komponen), frame, penggaris, style Leaflet, aturan cetak
+│   ├── globals.css            # Token visual, komponen, gaya Leaflet, dan aturan cetak
 │   └── icon.svg               # Favicon
 ├── components/
 │   ├── SiteHeader.tsx         # Empat tujuan, preset, reset, dan menu seluler
@@ -156,10 +116,10 @@ supabase db push
 │   │   └── index.ts           # Evaluator orkestrasi
 │   ├── store.tsx              # React Context penyimpan state global aplikasi
 │   ├── scenario.ts            # Skenario Saya: validasi draf & persistensi localStorage
-│   ├── palette.ts             # Warna data dari token DESIGN.md (peringkat, fase, klaster, status)
+│   ├── palette.ts             # Warna data dan status
 │   ├── format.ts              # Utilitas format angka deterministik & CSV
 │   ├── supabase.ts            # Klien Supabase
-│   └── supabase-repository.ts # Repository layer dengan graceful local fallback
+│   └── supabase-repository.ts # Repositori baca untuk integrasi Supabase
 ├── data/
 │   ├── ilustratif.json        # Data hasil ekstraksi xlsx (default)
 │   ├── naskah-uts.json        # Data naskah UTS kanonik (flat 8x8)

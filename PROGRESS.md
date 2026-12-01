@@ -41,6 +41,20 @@ Entri **terbaru di paling atas**. Setiap entri wajib memuat: tanggal · apa yang
 
 ---
 
+### 2026-12-01 · Sesi 76 — Rapikan repositori untuk pengembangan website
+
+**Konteks** — Pengguna ingin root repo berfokus pada website dan materi akademik dipindah ke arsip.
+
+**Keputusan** — Pertahankan `07-webapp/` sebagai jalur aplikasi dan Vercel. Letakkan rencana serta referensi desain di `docs/`. Satukan proposal, paper, prototipe offline, dokumen, dan rencana lama di `archive/`. Berkas akademik yang sudah dipindah pengguna ke `99-arsip/` disalin ke struktur arsip yang dapat dilacak Git dari versi terakhir yang tercatat. Salinan lokal tetap tersedia.
+
+**File** — `README.md`, `AGENTS.md`, `.gitignore`, `docs/`, `archive/`, `07-webapp/README.md`, dan jalur berkas pada skrip website.
+
+**Verifikasi** — Semua berkas tercatat yang direlokasi ditemukan di lokasi baru. Tautan relatif dokumentasi diperiksa. `npm run verify` dan `git diff --check` lulus. Pengimpor XLSX membaca berkas dari jalur arsip dan menghasilkan JSON di direktori sementara.
+
+**Open items** — Perubahan struktur tersedia di workspace lokal.
+
+---
+
 ### 2026-12-01 · Sesi 75 — Siapkan revisi webapp untuk GitHub
 
 **Konteks** — Pengguna meminta hasil revisi dikirim langsung ke GitHub.

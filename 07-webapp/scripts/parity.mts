@@ -4,7 +4,7 @@
  * Dijalankan dengan type-stripping bawaan Node (tanpa build step):
  *   node scripts/parity.ts        atau        npm run parity
  *
- * Angka acuan berasal dari dss_revisi_markdown/dss_revisi.md dan dikunci
+ * Angka acuan berasal dari archive/dss_revisi_markdown/dss_revisi.md dan dikunci
  * sebagai invarian proyek pada AGENTS.md §5.
  */
 import {

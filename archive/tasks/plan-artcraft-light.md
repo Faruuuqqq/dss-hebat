@@ -2,7 +2,7 @@
 
 **Status:** diimplementasikan 26 November 2026. Bukti verifikasi tercatat di `PROGRESS.md` Sesi 48.
 
-**Acuan:** [`artcraft-design/DESIGN.md`](../artcraft-design/DESIGN.md), khususnya §3.1 dan §4–11. Screenshot light di `artcraft-design/research/shots/` dipakai untuk menilai komposisi dan detail garis. Screenshot yang masih menangkap intro bukan target visual. Screenshot SiPrioCCTV sebelumnya adalah baseline fungsi, bukan lagi target desain.
+**Acuan:** [`artcraft-design/DESIGN.md`](../../docs/design/artcraft-design/DESIGN.md), khususnya §3.1 dan §4–11. Screenshot light di `artcraft-design/research/shots/` dipakai untuk menilai komposisi dan detail garis. Screenshot yang masih menangkap intro bukan target visual. Screenshot SiPrioCCTV sebelumnya adalah baseline fungsi, bukan lagi target desain.
 
 ## 1. Target dan batas pekerjaan
 

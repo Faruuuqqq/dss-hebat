@@ -6,7 +6,7 @@
  * type-stripping bawaan Node, tanpa langkah build tambahan.
  *
  * Sumber kebenaran model dan angka:
- *   dss_revisi_markdown/dss_revisi.md
+ *   archive/dss_revisi_markdown/dss_revisi.md
  *
  * Invarian yang dijaga oleh scripts/parity.ts:
  *   λmax = 8,1031 · CI = 0,0147 · CR = 0,0104

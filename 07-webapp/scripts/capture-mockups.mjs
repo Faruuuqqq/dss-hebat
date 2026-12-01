@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3111";
-const OUT_DIR = path.resolve(process.cwd(), "../08-docs/mockup");
+const OUT_DIR = path.resolve(import.meta.dirname, "../.shots/mockup");
 
 function findChrome() {
   if (process.env.CHROME) return process.env.CHROME;

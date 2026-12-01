@@ -9,7 +9,7 @@
 
 **Implementasi yang dispesifikasikan:**
 1. Prototipe offline mandiri: [`05-aplikasi/index.html`](../05-aplikasi/index.html)
-2. Aplikasi modern Next.js 16 + Leaflet/OpenStreetMap + Supabase: [`07-webapp/`](../07-webapp/)
+2. Aplikasi modern Next.js 16 + Leaflet/OpenStreetMap + Supabase: [`07-webapp/`](../../07-webapp/)
 
 > Dokumen ini mendeskripsikan perilaku aplikasi yang sudah diimplementasikan. Apabila ada perbedaan penafsiran, model, angka, atau alur dengan dokumen lain, `dss_revisi_markdown/dss_revisi.md` diprioritaskan.
 

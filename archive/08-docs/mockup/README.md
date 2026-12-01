@@ -5,7 +5,7 @@ Folder ini mendokumentasikan desain antarmuka, *wireframe*, dan tangkapan layar 
 Dokumentasi visual mencakup empat artefak penting:
 1. **Desain Figma Native (High-Fidelity):** [Figma Design Canvas — SiPrioCCTV](https://www.figma.com/design/KAYBMTvny7wen9CZtxOJFO/Untitled?node-id=0-1) (Mockup 5 layar lengkap yang dapat diedit langsung di Figma).
 2. **Mockup Desain Referensi:** [`../../SiPrioCCTV Jatinangor.html`](../../SiPrioCCTV%20Jatinangor.html) (Mockup 5 layar interaktif yang menjadi acuan desain UI).
-3. **Implementasi Aplikasi Modern:** [`../../07-webapp/`](../../07-webapp/) (Next.js 16 + Tailwind CSS 4 + Leaflet/OpenStreetMap, desain ArtCraft Light, beranda + 6 layar kerja).
+3. **Implementasi Aplikasi Modern:** [`../../07-webapp/`](../../../07-webapp/) (Next.js 16 + Tailwind CSS 4 + Leaflet/OpenStreetMap, desain ArtCraft Light, beranda + 6 layar kerja).
 4. **Prototipe Mandiri (Offline):** [`../../05-aplikasi/index.html`](../../05-aplikasi/index.html) (Aplikasi satu-berkas offline).
 
 ---

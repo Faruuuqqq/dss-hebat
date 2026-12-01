@@ -94,9 +94,7 @@ def parse_num(v):
 
 def main():
     root_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    xlsx_path = os.path.join(os.path.dirname(root_dir), 'Dataset_Ilustratif_DSS_CCTV_Jatinangor.xlsx')
-    if not os.path.exists(xlsx_path):
-        xlsx_path = os.path.join(root_dir, 'Dataset_Ilustratif_DSS_CCTV_Jatinangor.xlsx')
+    xlsx_path = os.path.join(os.path.dirname(root_dir), 'archive', 'Dataset_Ilustratif_DSS_CCTV_Jatinangor.xlsx')
     
     get_sheet = extract_xlsx(xlsx_path)
     

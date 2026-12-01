@@ -68,7 +68,7 @@ Roadmap paper memuat empat langkah. Status implementasinya saat ini:
 
 ### Fase 5 — Verifikasi website dan hasil model — BASELINE LULUS, ULANGI SETELAH PENYELARASAN DATA
 
-**Verifikasi yang tercatat:** `npm run verify` (lint, paritas, build), serta uji peramban untuk input, UI, ekspor, dan aksesibilitas tercatat lulus di `PROGRESS.md` Sesi 17. Setelah label/dataset diselaraskan ke kebijakan full dummy, jalankan ulang pemeriksaan yang relevan. Perintah verifikasi tercantum di [`07-webapp/README.md`](../07-webapp/README.md).
+**Verifikasi yang tercatat:** `npm run verify` (lint, paritas, build), serta uji peramban untuk input, UI, ekspor, dan aksesibilitas tercatat lulus di `PROGRESS.md` Sesi 17. Setelah label/dataset diselaraskan ke kebijakan full dummy, jalankan ulang pemeriksaan yang relevan. Perintah verifikasi tercantum di [`07-webapp/README.md`](../../07-webapp/README.md).
 
 **Kriteria penerimaan:**
 - [x] Build berhasil dan angka kanonik sesuai paper.
