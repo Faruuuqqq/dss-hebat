@@ -27,6 +27,24 @@ Entri **terbaru di paling atas**. Setiap entri wajib memuat: tanggal · apa yang
 
 ## Log
 
+### 2026-12-01 · Sesi 78 — Perkaya Konten Beranda & Legenda Peta Skematik
+
+**Konteks** — Pengguna menilai tampilan Beranda masih terlalu ringkas dan meminta penambahan konten substantif yang relevan dengan konteks Jatinangor dan sistem DSS.
+
+**Keputusan** — Menambahkan legenda ringkas di `LandingAtlas.tsx` (fase aktif, titik terpilih, urutan urgensi `1–5`), mengembalikan `id="metode"` pada blok *Dari survei ke pemasangan*, serta menambahkan 4 blok konten baru di `app/page.tsx` dengan gaya grid hairline `ArtCraft Light` (`globals.css` tanpa warna hex baru):
+1. **Konteks Jatinangor (`#konteks`):** 3 angka kunci terverifikasi dari `archive/08-docs/data-dan-sumber.md` (`>98.000 jiwa` BPS 2024, `155 kasus` kriminalitas 2023, `4.250 kamar` kos Hegarmanah).
+2. **Sembilan Kriteria (`#kriteria`):** 3 klaster urgensi (`Risiko`, `Paparan Aktivitas`, `Karakteristik Spasial`) dengan persentase bobot dinamis dari `result.ahp.weights` plus `Kendala & Anggaran` (`C9` dan plafon fase), tertaut ke `/ahp`.
+3. **Jalur Kerja Cepat (`#jalur-kerja`):** 4 kartu akses langsung ke `/dashboard`, `/perbandingan`, `/kriteria`, dan `/sensitivitas`.
+4. **Sumber Data & Batas Simulasi (`#bukti`):** Membedakan data rujukan resmi/spasial vs estimasi `[SIMULASI]` per segmen beserta pita CTA penutup.
+
+**File** — `07-webapp/app/page.tsx`, `07-webapp/components/map/LandingAtlas.tsx`, `07-webapp/app/globals.css`, `PROGRESS.md`.
+
+**Verifikasi** — `cd 07-webapp && npm run verify` (`eslint`, `scenario-check`, `parity`, `next build` 10 rute) LULUS. Pada Chromium: seluruh asersi Beranda pada `test:ui` dan `test:workflow` LULUS tanpa error konsol; `test:a11y` mencatat **0 pelanggaran** pada Beranda Desktop (`1440px`) dan Mobile (`390px`) serta 0 pelanggaran serius/kritis di seluruh 7 rute. (Catatan: beberapa asersi lama `test:ui` dan `test:workflow` pada rute `/kriteria`, `/ahp`, `/hasil`, `/perbandingan`, dan `/dashboard` gagal akibat perubahan label/format dari commit sebelumnya, di luar cakupan Beranda.)
+
+**Open items** — Sinkronisasi skrip uji `ui-check.mjs` dan `ui-workflow.mjs` untuk rute kerja selain Beranda; opsional tambah foto konteks berizin Jatinangor di Beranda.
+
+---
+
 ### 2026-12-01 · Sesi 77 — Jadikan Beranda atlas keputusan interaktif
 
 **Konteks** — Pengguna ingin Beranda punya identitas yang lebih kuat dan memberi pengalaman yang khas Jatinangor.
