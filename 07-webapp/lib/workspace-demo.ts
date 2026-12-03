@@ -1,0 +1,3 @@
+export const modules=[{href:'/dashboard',label:'Overview'},{href:'/lokasi',label:'Data lokasi'},{href:'/kriteria',label:'Data kriteria'},{href:'/skenario',label:'Konfigurasi use case'},{href:'/ahp',label:'Pembobotan AHP'},{href:'/matriks',label:'Matriks keputusan'},{href:'/topsis',label:'Pemeringkatan TOPSIS'},{href:'/sensitivitas',label:'Analisis sensitivitas'},{href:'/peta',label:'Peta GIS'},{href:'/anggaran',label:'Anggaran'},{href:'/laporan',label:'Laporan'}] as const
+export type ModuleId=typeof modules[number]['href']
+export const rupiah=(n:number)=>new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n)

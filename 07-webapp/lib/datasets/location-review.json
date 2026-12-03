@@ -1,0 +1,202 @@
+[
+  {
+    "id": "A1",
+    "originalName": "Gang Kos Sayang",
+    "name": "Area permukiman Sayang",
+    "address": "Sayang",
+    "lat": -6.9335,
+    "lng": 107.7733,
+    "level": "wilayah",
+    "note": "Nama desa didukung BPS; gang dan posisi pin belum terkonfirmasi.",
+    "urls": [
+      "https://sumedangkab.bps.go.id/id/statistics-table/1/MjM0IzE%3D/luas-daerah-ha-menurut-desa-tahun-2023-kecamatan-jatinangor.html"
+    ]
+  },
+  {
+    "id": "A2",
+    "originalName": "Ruas Jalan Cikeruh",
+    "name": "Koridor jalan Cikeruh",
+    "address": "Cikeruh",
+    "lat": -6.934,
+    "lng": 107.7768,
+    "level": "wilayah",
+    "note": "Nama desa didukung BPS; segmen dan posisi pin belum terkonfirmasi.",
+    "urls": [
+      "https://sumedangkab.bps.go.id/id/statistics-table/1/MjM0IzE%3D/luas-daerah-ha-menurut-desa-tahun-2023-kecamatan-jatinangor.html"
+    ]
+  },
+  {
+    "id": "A3",
+    "originalName": "Persimpangan Hegarmanah",
+    "name": "Area jalan Hegarmanah",
+    "address": "Hegarmanah",
+    "lat": -6.9336,
+    "lng": 107.7783,
+    "level": "wilayah",
+    "note": "Nama desa didukung BPS; simpul jalan spesifik belum terkonfirmasi.",
+    "urls": [
+      "https://sumedangkab.bps.go.id/id/statistics-table/1/MjM0IzE%3D/luas-daerah-ha-menurut-desa-tahun-2023-kecamatan-jatinangor.html"
+    ]
+  },
+  {
+    "id": "A4",
+    "originalName": "Gang Cipacing",
+    "name": "Area jalan lingkungan Cipacing",
+    "address": "Cipacing",
+    "lat": -6.9428,
+    "lng": 107.7622,
+    "level": "wilayah",
+    "note": "Nama desa didukung BPS; gang dan posisi pin belum terkonfirmasi.",
+    "urls": [
+      "https://sumedangkab.bps.go.id/id/statistics-table/1/MjM0IzE%3D/luas-daerah-ha-menurut-desa-tahun-2023-kecamatan-jatinangor.html"
+    ]
+  },
+  {
+    "id": "A5",
+    "originalName": "Ruas Jalan Cileles",
+    "name": "Koridor jalan Cileles",
+    "address": "Cileles",
+    "lat": -6.9118,
+    "lng": 107.7774,
+    "level": "wilayah",
+    "note": "Nama desa didukung BPS; ruas dan posisi pin belum terkonfirmasi.",
+    "urls": [
+      "https://sumedangkab.bps.go.id/id/statistics-table/1/MjM0IzE%3D/luas-daerah-ha-menurut-desa-tahun-2023-kecamatan-jatinangor.html"
+    ]
+  },
+  {
+    "id": "A6",
+    "originalName": "Jalan Ciseke RW 03",
+    "name": "Area Jalan Ciseke RW 03",
+    "address": "Cikeruh",
+    "lat": -6.9338893,
+    "lng": 107.7757387,
+    "level": "nama",
+    "note": "Sumber alamat mendukung Ciseke RW 03, Cikeruh; posisi pin belum terkonfirmasi.",
+    "urls": [
+      "https://id2299810-jihad-net.contact.page/",
+      "https://cikeruh.blogspot.com/2008/"
+    ]
+  },
+  {
+    "id": "A7",
+    "originalName": "Jalan Caringin",
+    "name": "Area Jalan Caringin – Sayang",
+    "address": "Sayang",
+    "lat": -6.9402,
+    "lng": 107.7686,
+    "level": "nama",
+    "note": "Daftar pendidikan mendukung Caringin, Sayang; koordinat dekat referensi sekolah, bukan bukti posisi di jalan.",
+    "urls": [
+      "https://referensi.data.kemendikdasmen.go.id/pendidikan/dikdas/021001/3/jf/5/s1",
+      "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/69961639",
+      "https://smp.sch.id/sekolah/69961639"
+    ]
+  },
+  {
+    "id": "A8",
+    "originalName": "Akses Wangsa Rajasa",
+    "name": "Area Wangsa Rajasa – GKPN",
+    "address": "Cibeusi",
+    "lat": -6.9413093,
+    "lng": 107.7646555,
+    "level": "nama",
+    "note": "Sumber alamat mendukung Wangsa Rajasa di Jalan GKPN, Cibeusi; akses persis belum terkonfirmasi.",
+    "urls": [
+      "https://sabangunan.com/contact/",
+      "https://housingestate.id/read/2015/08/28/dormitori-alternatif-investasi-properti-di-bandung/"
+    ]
+  },
+  {
+    "id": "A9",
+    "originalName": "Halte IPDN B",
+    "name": "Area Halte IPDN B",
+    "address": "Cibeusi",
+    "lat": -6.9358193,
+    "lng": 107.765107,
+    "level": "nama",
+    "note": "Direktori ModaHub mendukung nama halte, bukan koordinat pin yang digunakan.",
+    "urls": [
+      "https://modahub.petakpeta.com/pemberhentian/bandung_raya/BDG_11711185189/ipdn-b"
+    ]
+  },
+  {
+    "id": "A10",
+    "originalName": "Belokan depan SMPN 1 Jatinangor",
+    "name": "Area SMPN 1 Jatinangor",
+    "address": "Hegarmanah",
+    "lat": -6.9306,
+    "lng": 107.7801,
+    "level": "landmark",
+    "note": "Koordinat sama dengan referensi SMPN 1 Jatinangor (-6.9306, 107.7801); bukan posisi belokan yang terukur.",
+    "urls": [
+      "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20208435"
+    ]
+  },
+  {
+    "id": "A11",
+    "originalName": "Akses Puri Indah RW 07",
+    "name": "Area Puri Indah RW 07",
+    "address": "Cikeruh",
+    "lat": -6.9411753,
+    "lng": 107.7764118,
+    "level": "nama",
+    "note": "Sumber lokal mendukung Puri Indah RW 07, Dusun Ciawi, Cikeruh; posisi akses belum terkonfirmasi.",
+    "urls": [
+      "https://sumedang.jabarekspres.com/2026/09/18/gotong-royong-bangun-jembatan-merah-putih/"
+    ]
+  },
+  {
+    "id": "A12",
+    "originalName": "Jalan Sukawening RT 04/RW 06",
+    "name": "Area Sukawening RW 06",
+    "address": "Hegarmanah",
+    "lat": -6.9318,
+    "lng": 107.7809,
+    "level": "nama",
+    "note": "Profil desa mendukung RW 06 Sukawening; portal Sumedang mencatat titik menara lain di kawasan tersebut. RT dan pin kandidat belum terkonfirmasi.",
+    "urls": [
+      "https://hegarmanah-jatinangor.blogspot.com/p/profil-desa.html",
+      "https://opendata.sumedangkab.go.id/index.php/Dashboard/detailsheet/63bfb9e652abd"
+    ]
+  },
+  {
+    "id": "A13",
+    "originalName": "Pertigaan dekat Darul Fatwa",
+    "name": "Area sekolah Darul Fatwa",
+    "address": "Jatiroke",
+    "lat": -6.9395,
+    "lng": 107.7896,
+    "level": "landmark",
+    "note": "Koordinat sama dengan referensi SMAS Darul Fatwa (-6.9395, 107.7896); bukan bukti posisi pertigaan atau SMP.",
+    "urls": [
+      "https://referensi.data.kemendikdasmen.go.id/pendidikan/npsn/20235618"
+    ]
+  },
+  {
+    "id": "A14",
+    "originalName": "Jalur Taraju–Kiaraberes",
+    "name": "Area Taraju–Kiaraberes",
+    "address": "Cipacing",
+    "lat": -6.9452,
+    "lng": 107.7675,
+    "level": "parsial",
+    "note": "Sumber pendidikan mendukung Dusun Kiara Beres di Cipacing, tetapi hubungan Taraju, batas desa dan pin kandidat belum dipastikan.",
+    "urls": [
+      "https://referensi.data.kemendikdasmen.go.id/satpen/paud/021001%20%20/3?jalur=all&status=all"
+    ]
+  },
+  {
+    "id": "A15",
+    "originalName": "Akses pejalan kaki Gerbang D Unpad",
+    "name": "Area Gerbang D Unpad",
+    "address": "Hegarmanah",
+    "lat": -6.931553,
+    "lng": 107.77583,
+    "level": "nama",
+    "note": "Situs resmi Unpad mengonfirmasi Gerbang D/Tugu Makalang; koordinat akses spesifik belum terkonfirmasi.",
+    "urls": [
+      "https://fk.unpad.ac.id/rekayasa-akses-jalan-pkkmb-2026-unpad/"
+    ]
+  }
+]
