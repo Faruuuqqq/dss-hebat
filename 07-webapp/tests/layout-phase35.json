@@ -1,0 +1,80 @@
+{
+  "scope": "Static JSX mock, actual calculation data and project CSS, fallback font/icons and map loading placeholder; not a Next.js or MapLibre runtime test",
+  "results": [
+    {
+      "width": 390,
+      "scroll": 390,
+      "middle": "358px",
+      "support": "358px",
+      "steps": [
+        380,
+        380,
+        380,
+        380,
+        380,
+        380,
+        380
+      ]
+    },
+    {
+      "width": 768,
+      "scroll": 768,
+      "middle": "714.25px",
+      "support": "714.25px",
+      "steps": [
+        292,
+        292,
+        292,
+        292,
+        292,
+        292,
+        292
+      ]
+    },
+    {
+      "width": 1024,
+      "scroll": 1024,
+      "middle": "952.344px",
+      "support": "467.172px 467.172px",
+      "steps": [
+        312,
+        312,
+        312,
+        312,
+        312,
+        312,
+        312
+      ]
+    },
+    {
+      "width": 1440,
+      "scroll": 1440,
+      "middle": "720.656px 600.562px",
+      "support": "434.406px 434.406px 434.406px",
+      "steps": [
+        347,
+        347,
+        347,
+        347,
+        347,
+        347,
+        347
+      ]
+    },
+    {
+      "width": 1920,
+      "scroll": 1920,
+      "middle": "780px 650px",
+      "support": "470.656px 470.672px 470.656px",
+      "steps": [
+        375,
+        375,
+        375,
+        375,
+        375,
+        375,
+        375
+      ]
+    }
+  ]
+}

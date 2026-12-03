@@ -1,0 +1,31 @@
+{
+  "glbBytes": 4175904,
+  "sha256": "b6437ffcfe78438ac4af47a524adfdff2c854d7247035d74ea9aa5d5814c1ab9",
+  "meshBatches": 239,
+  "nodes": 285,
+  "materials": 80,
+  "embeddedTextures": 22,
+  "triangles": 115717,
+  "bounds": [
+    [
+      -15.32380199432373,
+      -0.8199999928474426,
+      -11.579999923706055
+    ],
+    [
+      15.079999923706055,
+      5.400000095367432,
+      11.77879524230957
+    ]
+  ],
+  "originalChangedFiles": [
+    "components/ui/jatinangor-3d-hero.tsx",
+    "app/globals.css",
+    "package.json",
+    "README.md"
+  ],
+  "originalMissingFiles": [],
+  "workspaceFilesUnchanged": true,
+  "designSystemUnchanged": true,
+  "globalCssOriginalPrefixUnchanged": true
+}

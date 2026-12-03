@@ -1,0 +1,404 @@
+
+> siprio-cctv-next@3.6.0 test
+> node --test tests/*.test.cjs
+
+TAP version 13
+# Subtest: seed and schema valid; two presets; C9 excluded
+ok 1 - seed and schema valid; two presets; C9 excluded
+  ---
+  duration_ms: 13.872273
+  type: 'test'
+  ...
+# Subtest: reserve costs are positive and labeled simulation
+ok 2 - reserve costs are positive and labeled simulation
+  ---
+  duration_ms: 0.95837
+  type: 'test'
+  ...
+# Subtest: adding a candidate preserves snapshot inputs and clears allocation
+ok 3 - adding a candidate preserves snapshot inputs and clears allocation
+  ---
+  duration_ms: 5.392123
+  type: 'test'
+  ...
+# Subtest: reserve estimate never overwrites an existing cost
+ok 4 - reserve estimate never overwrites an existing cost
+  ---
+  duration_ms: 1.602961
+  type: 'test'
+  ...
+# Subtest: flat preset matches independent NumPy eigenvector and CR
+ok 5 - flat preset matches independent NumPy eigenvector and CR
+  ---
+  duration_ms: 19.905387
+  type: 'test'
+  ...
+# Subtest: missing flat judgment blocks TOPSIS
+ok 6 - missing flat judgment blocks TOPSIS
+  ---
+  duration_ms: 1.01894
+  type: 'test'
+  ...
+# Subtest: inconsistent direct judgments block TOPSIS
+ok 7 - inconsistent direct judgments block TOPSIS
+  ---
+  duration_ms: 1.276174
+  type: 'test'
+  ...
+# Subtest: single criterion cluster weight is one
+ok 8 - single criterion cluster weight is one
+  ---
+  duration_ms: 0.876718
+  type: 'test'
+  ...
+# Subtest: flat 8x8 requires 28 judgments
+ok 9 - flat 8x8 requires 28 judgments
+  ---
+  duration_ms: 1.860936
+  type: 'test'
+  ...
+# Subtest: two criteria reciprocal
+ok 10 - two criteria reciprocal
+  ---
+  duration_ms: 1.406418
+  type: 'test'
+  ...
+# Subtest: 5x8 TOPSIS agrees with independent NumPy calculation
+ok 11 - 5x8 TOPSIS agrees with independent NumPy calculation
+  ---
+  duration_ms: 1.612596
+  type: 'test'
+  ...
+# Subtest: 15x8 TOPSIS agrees with independent NumPy calculation
+ok 12 - 15x8 TOPSIS agrees with independent NumPy calculation
+  ---
+  duration_ms: 1.606716
+  type: 'test'
+  ...
+# Subtest: cost criterion reverses dominance
+ok 13 - cost criterion reverses dominance
+  ---
+  duration_ms: 1.07254
+  type: 'test'
+  ...
+# Subtest: null invalid, zero valid and ordinal integer required
+ok 14 - null invalid, zero valid and ordinal integer required
+  ---
+  duration_ms: 1.95818
+  type: 'test'
+  ...
+# Subtest: all equal: tied neutral scores, no discrimination
+ok 15 - all equal: tied neutral scores, no discrimination
+  ---
+  duration_ms: 7.467079
+  type: 'test'
+  ...
+# Subtest: weights invalid rejected
+ok 16 - weights invalid rejected
+  ---
+  duration_ms: 0.493256
+  type: 'test'
+  ...
+# Subtest: sensitivity five: 16 cases, 13 unchanged
+ok 17 - sensitivity five: 16 cases, 13 unchanged
+  ---
+  duration_ms: 4.615174
+  type: 'test'
+  ...
+# Subtest: sensitivity 15: 3 unchanged
+ok 18 - sensitivity 15: 3 unchanged
+  ---
+  duration_ms: 5.622898
+  type: 'test'
+  ...
+# Subtest: perturb maintains weight sum and rejects invalid
+ok 19 - perturb maintains weight sum and rejects invalid
+  ---
+  duration_ms: 0.116734
+  type: 'test'
+  ...
+# Subtest: readiness excludes low C9, missing cost or pending technical status
+ok 20 - readiness excludes low C9, missing cost or pending technical status
+  ---
+  duration_ms: 0.52983
+  type: 'test'
+  ...
+# Subtest: knapsack can beat priority-first
+ok 21 - knapsack can beat priority-first
+  ---
+  duration_ms: 0.376922
+  type: 'test'
+  ...
+# Subtest: exact optimizer agrees with exhaustive enumeration
+ok 22 - exact optimizer agrees with exhaustive enumeration
+  ---
+  duration_ms: 3.272752
+  type: 'test'
+  ...
+# Subtest: reference first phase cost 14m, low C9 stays excluded
+ok 23 - reference first phase cost 14m, low C9 stays excluded
+  ---
+  duration_ms: 1.136686
+  type: 'test'
+  ...
+# Subtest: invalid budget or zero cost rejected
+ok 24 - invalid budget or zero cost rejected
+  ---
+  duration_ms: 0.112788
+  type: 'test'
+  ...
+# Subtest: snapshot isolated
+ok 25 - snapshot isolated
+  ---
+  duration_ms: 0.340287
+  type: 'test'
+  ...
+# Subtest: schema duplicate and invalid C9 rejected
+ok 26 - schema duplicate and invalid C9 rejected
+  ---
+  duration_ms: 0.33557
+  type: 'test'
+  ...
+# Subtest: GeoJSON longitude first and no missing coords
+ok 27 - GeoJSON longitude first and no missing coords
+  ---
+  duration_ms: 0.420818
+  type: 'test'
+  ...
+# Subtest: distance and geodesic buffer radius
+ok 28 - distance and geodesic buffer radius
+  ---
+  duration_ms: 0.398244
+  type: 'test'
+  ...
+# Subtest: CSV formula injection escaped
+ok 29 - CSV formula injection escaped
+  ---
+  duration_ms: 0.222732
+  type: 'test'
+  ...
+# Subtest: spatial evidence parser and radius measurement
+ok 30 - spatial evidence parser and radius measurement
+  ---
+  duration_ms: 0.243333
+  type: 'test'
+  ...
+# Subtest: calculation trace: every power iteration is internally reproducible
+ok 31 - calculation trace: every power iteration is internally reproducible
+  ---
+  duration_ms: 0.571762
+  type: 'test'
+  ...
+# Subtest: calculation trace: normalization, weighting, distances, CC
+ok 32 - calculation trace: normalization, weighting, distances, CC
+  ---
+  duration_ms: 0.966071
+  type: 'test'
+  ...
+# Subtest: C9 cannot be added as ranking criterion
+ok 33 - C9 cannot be added as ranking criterion
+  ---
+  duration_ms: 0.36856
+  type: 'test'
+  ...
+# Subtest: old hierarchy workspace is rejected rather than silently reinterpreted
+ok 34 - old hierarchy workspace is rejected rather than silently reinterpreted
+  ---
+  duration_ms: 0.390593
+  type: 'test'
+  ...
+# Subtest: new scenario requires explicit weights
+ok 35 - new scenario requires explicit weights
+  ---
+  duration_ms: 0.380387
+  type: 'test'
+  ...
+# Subtest: all canonical TeX formulas parse with actual KaTeX
+ok 36 - all canonical TeX formulas parse with actual KaTeX
+  ---
+  duration_ms: 24.880042
+  type: 'test'
+  ...
+# Subtest: full report includes actual math, all 10 AHP iterations, 5 locations, sensitivity and allocation
+ok 37 - full report includes actual math, all 10 AHP iterations, 5 locations, sensitivity and allocation
+  ---
+  duration_ms: 42.720864
+  type: 'test'
+  ...
+# Subtest: report handles invalid AHP and escapes untrusted text
+ok 38 - report handles invalid AHP and escapes untrusted text
+  ---
+  duration_ms: 4.19007
+  type: 'test'
+  ...
+# Subtest: report handles zero columns and ties without invalid numeric division
+ok 39 - report handles zero columns and ties without invalid numeric division
+  ---
+  duration_ms: 25.169705
+  type: 'test'
+  ...
+# Subtest: compact report retains all iteration values, expandable sections and print expansion
+ok 40 - compact report retains all iteration values, expandable sections and print expansion
+  ---
+  duration_ms: 19.806684
+  type: 'test'
+  ...
+# Subtest: explorer exactly reproduces every selected alternative and criterion
+ok 41 - explorer exactly reproduces every selected alternative and criterion
+  ---
+  duration_ms: 64.145522
+  type: 'test'
+  ...
+# Subtest: explorer gracefully handles invalid selection or incomplete data
+ok 42 - explorer gracefully handles invalid selection or incomplete data
+  ---
+  duration_ms: 0.918339
+  type: 'test'
+  ...
+# Subtest: explorer zero column is finite; neutral all equal results
+ok 43 - explorer zero column is finite; neutral all equal results
+  ---
+  duration_ms: 7.840235
+  type: 'test'
+  ...
+# Subtest: comparison proves priority-first can lose to exact optimum
+ok 44 - comparison proves priority-first can lose to exact optimum
+  ---
+  duration_ms: 0.677711
+  type: 'test'
+  ...
+# Subtest: all preset eligible combinations checked and sorted, held candidates excluded
+ok 45 - all preset eligible combinations checked and sorted, held candidates excluded
+  ---
+  duration_ms: 1.885122
+  type: 'test'
+  ...
+# Subtest: large custom set avoids full enumeration and labels comparison limited
+ok 46 - large custom set avoids full enumeration and labels comparison limited
+  ---
+  duration_ms: 0.337563
+  type: 'test'
+  ...
+# Subtest: sensitivity audit preserves normalized weights and existing ranking
+ok 47 - sensitivity audit preserves normalized weights and existing ranking
+  ---
+  duration_ms: 3.839788
+  type: 'test'
+  ...
+# Subtest: numeric trace TeX handles nested roots, negative powers and rejects arbitrary input
+ok 48 - numeric trace TeX handles nested roots, negative powers and rejects arbitrary input
+  ---
+  duration_ms: 0.764981
+  type: 'test'
+  ...
+# Subtest: project has no TS2695 or TS18007 comma-operator diagnostics
+ok 49 - project has no TS2695 or TS18007 comma-operator diagnostics
+  ---
+  duration_ms: 1415.833229
+  type: 'test'
+  ...
+# Subtest: all 15 reviewed identities retain coordinates, C1–C9, original costs and reference source
+ok 50 - all 15 reviewed identities retain coordinates, C1–C9, original costs and reference source
+  ---
+  duration_ms: 2.958763
+  type: 'test'
+  ...
+# Subtest: label migration preserves user coordinates, names, scores, selection and custom snapshots; idempotent
+ok 51 - label migration preserves user coordinates, names, scores, selection and custom snapshots; idempotent
+  ---
+  duration_ms: 1.3279
+  type: 'test'
+  ...
+# Subtest: RAB proportional assumptions reconcile every total without changing it
+ok 52 - RAB proportional assumptions reconcile every total without changing it
+  ---
+  duration_ms: 0.728587
+  type: 'test'
+  ...
+# Subtest: readiness reflects both presets and missing pair, invalid score, coordinate and equal rankings
+ok 53 - readiness reflects both presets and missing pair, invalid score, coordinate and equal rankings
+  ---
+  duration_ms: 10.796164
+  type: 'test'
+  ...
+# Subtest: stored decision status requires valid ranking, eligible unique candidates, and sufficient budget
+ok 54 - stored decision status requires valid ranking, eligible unique candidates, and sufficient budget
+  ---
+  duration_ms: 2.290407
+  type: 'test'
+  ...
+# Subtest: live presets use 3 and 13 candidates, preserve original IDs, C1–C9 and costs
+ok 55 - live presets use 3 and 13 candidates, preserve original IDs, C1–C9 and costs
+  ---
+  duration_ms: 7.201542
+  type: 'test'
+  ...
+# Subtest: migration preserves custom historical snapshots, clears stale selection, is idempotent
+ok 56 - migration preserves custom historical snapshots, clears stale selection, is idempotent
+  ---
+  duration_ms: 1.121433
+  type: 'test'
+  ...
+# Subtest: map hint uses only real named transportation/place features and never invents names
+ok 57 - map hint uses only real named transportation/place features and never invents names
+  ---
+  duration_ms: 0.245406
+  type: 'test'
+  ...
+# Subtest: reverse geocoder accepts only string fields and ignores provider coordinates
+ok 58 - reverse geocoder accepts only string fields and ignores provider coordinates
+  ---
+  duration_ms: 0.269642
+  type: 'test'
+  ...
+# Subtest: new 3×8 and 13×8 TOPSIS match independent NumPy values
+ok 59 - new 3×8 and 13×8 TOPSIS match independent NumPy values
+  ---
+  duration_ms: 1.647067
+  type: 'test'
+  ...
+# Subtest: new IDs contiguous, data follow physical identity, two presets 5×8 and 13×8
+ok 60 - new IDs contiguous, data follow physical identity, two presets 5×8 and 13×8
+  ---
+  duration_ms: 5.223842
+  type: 'test'
+  ...
+# Subtest: one-time migration preserves custom historical identities and selected scores without ID collisions
+ok 61 - one-time migration preserves custom historical identities and selected scores without ID collisions
+  ---
+  duration_ms: 3.026965
+  type: 'test'
+  ...
+# Subtest: TOPSIS matches independent NumPy 5×8 and 13×8
+ok 62 - TOPSIS matches independent NumPy 5×8 and 13×8
+  ---
+  duration_ms: 1.506266
+  type: 'test'
+  ...
+# Subtest: rank styles distinguish codes and ranks; ties share color
+ok 63 - rank styles distinguish codes and ranks; ties share color
+  ---
+  duration_ms: 0.252276
+  type: 'test'
+  ...
+# Subtest: Mapillary results use provider geometry, filter by actual distance, retain missing thumb as link
+ok 64 - Mapillary results use provider geometry, filter by actual distance, retain missing thumb as link
+  ---
+  duration_ms: 0.605583
+  type: 'test'
+  ...
+# Subtest: photo keys retain original identity and invalidate on coordinate change
+ok 65 - photo keys retain original identity and invalidate on coordinate change
+  ---
+  duration_ms: 10.18358
+  type: 'test'
+  ...
+1..65
+# tests 65
+# suites 0
+# pass 65
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2398.388725

@@ -1,0 +1,37 @@
+{
+  "scope": "Static component markup and project CSS, not live React application",
+  "results": [
+    {
+      "width": 390,
+      "scroll": 390,
+      "bar": "none",
+      "padding": "18px",
+      "viewport": 390,
+      "summaryPadding": 18
+    },
+    {
+      "width": 768,
+      "scroll": 768,
+      "bar": "none",
+      "padding": "19.2px",
+      "viewport": 768,
+      "summaryPadding": 19.2
+    },
+    {
+      "width": 1440,
+      "scroll": 1440,
+      "bar": "none",
+      "padding": "32px",
+      "viewport": 1440,
+      "summaryPadding": 32
+    },
+    {
+      "width": 1920,
+      "scroll": 1920,
+      "bar": "none",
+      "padding": "32px",
+      "viewport": 1920,
+      "summaryPadding": 32
+    }
+  ]
+}

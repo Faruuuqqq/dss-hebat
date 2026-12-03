@@ -1,0 +1,7 @@
+# Optional asset-authoring tools only. Not needed to run Next.js.
+trimesh>=4.0
+numpy>=1.26
+Pillow>=10.0
+shapely>=2.0
+vtk>=9.3
+scipy>=1.11

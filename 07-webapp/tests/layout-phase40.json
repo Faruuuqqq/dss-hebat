@@ -1,0 +1,110 @@
+{
+  "method": "Static transpiled JSX from actual landing components with mocked React hooks, replacement icons/system font and actual poster/CSS; not a live Next or WebGL render.",
+  "results": [
+    {
+      "viewport": 390,
+      "docWidth": 390,
+      "stage": {
+        "width": 350,
+        "height": 302,
+        "top": 567
+      },
+      "hero": {
+        "width": 390,
+        "height": 1177,
+        "top": 0
+      },
+      "modes": {
+        "width": 350,
+        "height": 44,
+        "top": 883
+      },
+      "modeOverflow": false,
+      "imageLoaded": true
+    },
+    {
+      "viewport": 768,
+      "docWidth": 768,
+      "stage": {
+        "width": 728,
+        "height": 485,
+        "top": 563
+      },
+      "hero": {
+        "width": 768,
+        "height": 1279,
+        "top": 0
+      },
+      "modes": {
+        "width": 361,
+        "height": 44,
+        "top": 1077
+      },
+      "modeOverflow": false,
+      "imageLoaded": true
+    },
+    {
+      "viewport": 1024,
+      "docWidth": 1024,
+      "stage": {
+        "width": 944,
+        "height": 610,
+        "top": 437
+      },
+      "hero": {
+        "width": 1024,
+        "height": 1280,
+        "top": 0
+      },
+      "modes": {
+        "width": 468,
+        "height": 44,
+        "top": 1077
+      },
+      "modeOverflow": false,
+      "imageLoaded": true
+    },
+    {
+      "viewport": 1440,
+      "docWidth": 1440,
+      "stage": {
+        "width": 1160,
+        "height": 610,
+        "top": 492
+      },
+      "hero": {
+        "width": 1440,
+        "height": 1318,
+        "top": 0
+      },
+      "modes": {
+        "width": 572,
+        "height": 49,
+        "top": 1121
+      },
+      "modeOverflow": false,
+      "imageLoaded": true
+    },
+    {
+      "viewport": 1920,
+      "docWidth": 1920,
+      "stage": {
+        "width": 1160,
+        "height": 610,
+        "top": 554
+      },
+      "hero": {
+        "width": 1920,
+        "height": 1384,
+        "top": 0
+      },
+      "modes": {
+        "width": 572,
+        "height": 49,
+        "top": 1184
+      },
+      "modeOverflow": false,
+      "imageLoaded": true
+    }
+  ]
+}
