@@ -1,0 +1,46 @@
+{
+  "name": "dss-cctv-jatinangor",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "DSS prioritisasi penempatan CCTV Jatinangor (AHP-TOPSIS) - Next.js",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint .",
+    "parity": "node scripts/parity.mts",
+    "scenario-check": "node scripts/scenario-check.mts",
+    "test:bugs": "node scripts/ui-bugs.mjs",
+    "test:ui": "node scripts/ui-check.mjs",
+    "test:scenario": "node scripts/scenario-check.mts",
+    "test:workflow": "node --test scripts/workflow-check.mts && node scripts/ui-guided-flow.mjs",
+    "verify": "npm run lint && npm run scenario-check && npm run parity && npm run build",
+    "test:export": "node scripts/ui-export.mjs",
+    "test:a11y": "node scripts/ui-a11y.mjs",
+    "test:addendum": "node scripts/ui-addendum.mjs",
+    "test:acceptance": "npm run test:addendum && npm run test:bugs && npm run test:export && npm run test:a11y && npm run test:ui && npm run test:workflow",
+    "test:legacy:workflow": "node --test scripts/legacy-ui-workflow.mjs",
+    "test:legacy:scenario": "node scripts/legacy-ui-scenario.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.0",
+    "leaflet": "^1.9.4",
+    "next": "16.4.6",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.1.14",
+    "@types/leaflet": "^1.9.22",
+    "@types/node": "24.10.1",
+    "@types/react": "19.2.2",
+    "@types/react-dom": "19.2.1",
+    "axe-core": "^4.11.0",
+    "eslint": "9.39.1",
+    "eslint-config-next": "16.4.6",
+    "playwright-core": "1.56.1",
+    "tailwindcss": "4.1.14",
+    "typescript": "5.9.3"
+  }
+}

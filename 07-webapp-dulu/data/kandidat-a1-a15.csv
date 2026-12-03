@@ -1,0 +1,16 @@
+id,nama_segmen,desa,tipe_segmen,lat,lng,C1,C2,C3,C4,C5,C6,C7,C8,C9
+A1,Gang Kos Sayang,Sayang,Gang residensial,-6.9335,107.7733,12,120,4,180,410,2,260,9,4
+A2,Ruas Jalan Cikeruh,Cikeruh,Ruas jalan,-6.934,107.7768,8,310,2,520,150,3,180,5,5
+A3,Persimpangan Hegarmanah,Hegarmanah,Persimpangan,-6.9336,107.7783,15,460,4,780,150,5,110,14,4
+A4,Gang Cipacing,Cipacing,Gang residensial,-6.9428,107.7622,9,60,5,210,220,2,520,3,2
+A5,Ruas Jalan Cileles,Cileles,Ruas jalan,-6.9118,107.7774,3,90,3,460,90,3,340,2,3
+A6,Jalan Ciseke RW 03,Cikeruh,Jalan lingkungan,-6.9338893,107.7757387,3.2,95,4,360,38,2,420,5,3
+A7,Jalan Caringin,Sayang,Akses permukiman,-6.9402,107.7686,2.8,110,3,390,42,3,350,6,4
+A8,Akses Wangsa Rajasa,Cibeusi,Akses permukiman,-6.9413093,107.7646555,2.5,80,3,420,55,2,300,4,4
+A9,Halte IPDN B,Cibeusi,Halte angkutan umum,-6.9358193,107.765107,2.1,160,2,510,18,4,180,8,5
+A10,Belokan depan SMPN 1 Jatinangor,Hegarmanah,Belokan jalan umum,-6.9306,107.7801,2.9,140,4,450,32,3,280,7,4
+A11,Akses Puri Indah RW 07,Cikeruh,Akses permukiman,-6.9411753,107.7764118,3.4,105,4,370,48,2,410,6,3
+A12,Jalan Sukawening RT 04/RW 06,Hegarmanah,Jalan lingkungan,-6.9318,107.7809,3,90,4,340,44,2,460,5,3
+A13,Pertigaan dekat Darul Fatwa,Jatiroke,Pertigaan jalan umum,-6.9395,107.7896,2.4,125,3,480,26,4,330,8,4
+A14,Jalur Taraju–Kiaraberes,Cipacing,Koridor jalan lingkungan,-6.9452,107.7675,3.1,75,5,320,22,3,520,4,2
+A15,Akses pejalan kaki Gerbang D Unpad,Hegarmanah,Akses pejalan kaki,-6.931553,107.77583,2,190,2,560,14,5,140,9,5
