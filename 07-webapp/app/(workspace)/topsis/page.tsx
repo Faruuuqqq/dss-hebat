@@ -1,2 +1,4 @@
-import { WorkspacePage } from '@/components/workspace/pages'
-export default function Page(){return <WorkspacePage module="/topsis"/>}
+import { WorkspacePage } from '@/components/workspace/pages';
+export default function Page() {
+  return <WorkspacePage module="/topsis" />;
+}

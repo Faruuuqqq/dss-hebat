@@ -1,0 +1,17 @@
+{
+  "workspace": "b7bcda057c72eee171f4e3ab8768cbdb8c98c61d0be3631bc563eaab1c4dec38",
+  "utama": {
+    "ahp": "792b9f3dd96de25af8908d412b2f5cb7c7e130d08b6934fbb10f8d135b4ccfc6",
+    "topsis": "0c35445d3a6d42d8b2c3250174ff6d72295b31387f788eb29408ba93dd3db768",
+    "sensitivity": "a68df8f630cbfe79c3e137dbc07c5385ddd72e1a0469c215085d07d855ec157e",
+    "allocation": "9b92c3a9f6e4ef00fa5c5a72d423e055084d911a122e12c281fb9cfb74aa618f",
+    "trace": "c88201b1e8d3fe785ea906cc2aa3ea2fb3037572c77107b2a7df76354d4e5b3e"
+  },
+  "luas": {
+    "ahp": "792b9f3dd96de25af8908d412b2f5cb7c7e130d08b6934fbb10f8d135b4ccfc6",
+    "topsis": "d3313e5f806d23d619fccd935947285847f5346ea3c1c586e120eb4919b10f7f",
+    "sensitivity": "80735fca96e88c2ec7676a03914ad29ffa711ba50b11c5002b418fd9c6578cb0",
+    "allocation": "ee0e518598b79dc200b5b3d48764a9bc44fee483fb92b5de489ba4af13aa0e7e",
+    "trace": "bfb32b3bc98aaf7005fb2f9b876a8426f273be45075b0e7c52c6bc0d65f78e02"
+  }
+}

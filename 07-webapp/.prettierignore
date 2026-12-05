@@ -1,0 +1,9 @@
+node_modules/
+.next/
+public/models/
+previews/
+references/*.html
+docs/*.html
+tests/*-output.txt
+*.tsbuildinfo
+package-lock.json
