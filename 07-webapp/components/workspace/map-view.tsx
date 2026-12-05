@@ -4,7 +4,7 @@ import { LocationPhoto, LocationProfile } from './imagery';
 import { markerStyle, rankLegend } from '@/lib/phase36';
 import { X, MapPin, Search, Maximize2 } from 'lucide-react';
 import maplibregl from 'maplibre-gl';
-import { eligibility, measureEvidence, type EvidencePoint } from '@/lib/decision';
+import { eligibility } from '@/lib/decision';
 import { hintFromFeatures, type PlaceHint } from '@/lib/place-hint';
 import type { Candidate } from '@/lib/analysis';
 type Point = {
@@ -29,16 +29,14 @@ type Props = {
   onInclude: (id: string) => void;
   draft: Point | null;
   onDraft: (p: Point) => void;
-  cameras?: EvidencePoint[];
-  pois?: EvidencePoint[];
 };
 const valid = (a: Point) => Number.isFinite(a.lat) && Number.isFinite(a.lng) && Math.abs(a.lat) <= 85 && Math.abs(a.lng) <= 180;
 const styles = { light: process.env.NEXT_PUBLIC_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/positron', street: 'https://tiles.openfreemap.org/styles/liberty' };
 export default function MapView(props: Props) {
   const host = useRef<HTMLDivElement>(null), map = useRef<maplibregl.Map | null>(null), latest = useRef(props), markers = useRef<maplibregl.Marker[]>([]), draftMarker = useRef<maplibregl.Marker | null>(null);
   latest.current = props;
-  const [status, setStatus] = useState('Memuat peta…'), [ready, setReady] = useState(false), [style, setStyle] = useState<'light' | 'street'>('light'), [selected, setSelected] = useState<string | null>(null), [detail, setDetail] = useState(false), [query, setQuery] = useState(''), [showCameras, setShowCameras] = useState(true), [showPois, setShowPois] = useState(true);
-  const { rows, activeIds, recommended, ranks, draft, cameras, pois } = props;
+  const [status, setStatus] = useState('Memuat peta…'), [ready, setReady] = useState(false), [style, setStyle] = useState<'light' | 'street'>('light'), [selected, setSelected] = useState<string | null>(null), [detail, setDetail] = useState(false), [query, setQuery] = useState('');
+  const { rows, activeIds, recommended, ranks, draft } = props;
   const points = rows.filter(a => a.lat !== null && a.lng !== null && valid({ lat: a.lat, lng: a.lng }));
   const signature = JSON.stringify(points.map(a => [a.lng, a.lat]));
   const matches = query.trim() ? points.filter(a => `${a.id} ${a.name} ${a.address}`.toLocaleLowerCase('id-ID').includes(query.trim().toLocaleLowerCase('id-ID'))).slice(0, 8) : [];
@@ -57,7 +55,6 @@ export default function MapView(props: Props) {
   const chosen = points.find(a => a.id === selected);
   const issue = chosen ? eligibility(chosen, props.minC9) : null;
   const money = (v: number | null) => v == null ? 'Belum tersedia' : new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(v);
-  const ev = chosen ? measureEvidence({ lat: chosen.lat!, lng: chosen.lng! }, cameras ?? [], pois ?? []) : null;
   function openPopup(a: Candidate) {
     if (latest.current.picking) {
       latest.current.onDraft({ lat: a.lat!, lng: a.lng! });
@@ -179,47 +176,6 @@ export default function MapView(props: Props) {
     else
       draftMarker.current.setLngLat([draft.lng, draft.lat]);
   }, [ready, draft]);
-  useEffect(() => {
-    const m = map.current;
-    if (!ready || !m)
-      return;
-    const layers = [{ id: 'evidence-cameras', points: showCameras ? (cameras ?? []) : [], color: '#0B1220' }, { id: 'evidence-pois', points: showPois ? (pois ?? []) : [], color: '#B66D16' }];
-    function sync() {
-      if (!m || !m.isStyleLoaded())
-        return;
-      for (const l of layers) {
-        const data = {
-          type: 'FeatureCollection' as const, features: l.points.map(p => ({
-            type: 'Feature' as const,
-            properties: { id: p.id },
-            geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] }
-          }))
-        };
-        const src = m.getSource(l.id) as maplibregl.GeoJSONSource | undefined;
-        if (src)
-          src.setData(data);
-        else {
-          m.addSource(l.id, { type: 'geojson', data });
-          m.addLayer({
-            id: l.id,
-            type: 'circle',
-            source: l.id,
-            paint: {
-              'circle-color': l.color,
-              'circle-radius': 5,
-              'circle-stroke-width': 1,
-              'circle-stroke-color': '#fff'
-            }
-          });
-        }
-      }
-    }
-    sync();
-    m.on('style.load', sync);
-    return () => {
-      m.off('style.load', sync);
-    };
-  }, [ready, cameras, pois, showCameras, showPois]);
   return <>
     <div className="map-tools33">
       <div className="map-search33">
@@ -276,16 +232,6 @@ export default function MapView(props: Props) {
           <Maximize2 size={15} />Lihat semua titik</button>
       </div>
     </div>
-    {(!!cameras?.length || !!pois?.length) && <div className="map-layers33">
-      {!!cameras?.length && <label>
-        <input
-          type="checkbox"
-          checked={showCameras}
-          onChange={e => setShowCameras(e.target.checked)}
-        /> CCTV terpasang ({cameras?.length ?? 0})</label>}
-      {!!pois?.length && <label>
-        <input type="checkbox" checked={showPois} onChange={e => setShowPois(e.target.checked)} /> Fasilitas publik ({pois?.length ?? 0})</label>}
-    </div>}
     <div className={`map-frame32 ${props.picking ? 'is-picking32' : ''}`}>
       <div className="osm-map" ref={host} />
       {props.picking && <div className="map-pick-actions32">
@@ -392,15 +338,10 @@ export default function MapView(props: Props) {
         <i style={{ background: '#0062d3' }} />Kandidat aktif</span>}
       {points.some(a => !activeIds.includes(a.id)) && <span>
         <i style={{ background: '#697586' }} />Kandidat lainnya</span>}
-      {showCameras && !!cameras?.length && <span>
-        <i style={{ background: '#0B1220' }} />CCTV terpasang</span>}
-      {showPois && !!pois?.length && <span>
-        <i style={{ background: '#B66D16' }} />Fasilitas publik</span>}
     </div>
     {!points.length && <p className="ws-empty">Tidak ada titik berkoordinat untuk filter ini.</p>}
     {chosen && detail && <LocationProfile
       candidate={chosen}
-      evidence={`Jarak lurus CCTV: ${ev?.nearestCamera == null ? '—' : ev.nearestCamera.toFixed(1) + ' m'} · POI 150 m: ${pois?.length ? ev?.poiCount : '—'}`}
       rank={props.ranks[chosen.id]}
       score={props.scores[chosen.id]}
       onClose={() => setDetail(false)}
