@@ -12,7 +12,7 @@ export function subscribeConnectivity(
   onChange: () => void,
   target: Pick<Window, 'addEventListener' | 'removeEventListener'> | undefined = typeof window === 'undefined' ? undefined : window,
 ): () => void {
-  if (!target) return () => {}
+  if (!target) return () => { }
   target.addEventListener('online', onChange)
   target.addEventListener('offline', onChange)
   return () => {

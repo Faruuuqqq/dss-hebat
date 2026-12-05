@@ -1,15 +1,8 @@
-import type {Candidate} from './analysis'
-export function eligibility(a:Candidate,min:number){if(a.c9==null||!Number.isInteger(a.c9)||a.c9<1||a.c9>5)return 'C9 belum valid';if(a.c9<min)return 'Kesiapan belum memenuhi ambang';if(a.technical!=='ready'&&a.technical!=='assumed')return 'Prasyarat teknis belum dikonfirmasi';if(a.cost==null||!Number.isSafeInteger(a.cost)||a.cost<=0)return 'RAB belum valid';return null}
-export type Choice={id:string;score:number;cost:number}
-// Exact sparse Pareto-frontier 0/1 knapsack, with explicit complexity guard.
-export function optimize(items:Choice[],budget:number,strategy:'optimal'|'greedy'='optimal'){if(!Number.isSafeInteger(budget)||budget<0||items.some(x=>!Number.isSafeInteger(x.cost)||x.cost<=0||!Number.isFinite(x.score)||x.score<0||x.score>1)||new Set(items.map(x=>x.id)).size!==items.length)throw new Error('Input optimasi tidak valid');const order=items.slice().sort((a,b)=>b.score-a.score||a.cost-b.cost||a.id.localeCompare(b.id));type State={ids:string[];cost:number;score:number};const empty:State={ids:[],cost:0,score:0};if(strategy==='greedy')return order.reduce((r,x)=>r.cost+x.cost<=budget&&x.score>0?{ids:[...r.ids,x.id],cost:r.cost+x.cost,score:r.score+x.score}:r,empty);let frontier:State[]=[empty];for(const x of order){const next=[...frontier,...frontier.filter(r=>r.cost<=budget-x.cost).map(r=>({ids:[...r.ids,x.id],cost:r.cost+x.cost,score:r.score+x.score}))].sort((a,b)=>a.cost-b.cost||b.score-a.score);let max=-Infinity;frontier=next.filter(r=>{if(r.score<=max)return false;max=r.score;return true});if(frontier.length>100000)throw new Error('Ukuran optimasi melampaui batas; gunakan strategi prioritas atau solver server.')}return frontier[frontier.length-1]}
-export function phasePlan(items:Choice[],budgets:number[],strategy:'optimal'|'greedy'='optimal'){let remaining=items.slice();const phases=budgets.map(budget=>{const result=optimize(remaining,budget,strategy);remaining=remaining.filter(x=>!result.ids.includes(x.id));return {...result,budget}});return {phases,remaining}}
-export function perturb(weights:number[],index:number,delta:number){if(weights.some(w=>!Number.isFinite(w)||w<0)||Math.abs(weights.reduce((s,w)=>s+w,0)-1)>1e-8||index<0||index>=weights.length)return null;const w=weights[index],v=w*(1+delta);if(w>=1||v<0||v>1)return null;return weights.map((x,i)=>i===index?v:x*(1-v)/(1-w))}
-export function distanceMeters(a:{lat:number;lng:number},b:{lat:number;lng:number}){const rad=Math.PI/180,dlat=(b.lat-a.lat)*rad,dlng=(b.lng-a.lng)*rad;const h=Math.sin(dlat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dlng/2)**2;return 6371008.8*2*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))))}
-export function bufferRing(lng:number,lat:number,radius:number){const r=radius/6371008.8,phi=lat*Math.PI/180,lam=lng*Math.PI/180;return Array.from({length:65},(_,i)=>{const theta=i/64*2*Math.PI,p=Math.asin(Math.sin(phi)*Math.cos(r)+Math.cos(phi)*Math.sin(r)*Math.cos(theta)),l=lam+Math.atan2(Math.sin(theta)*Math.sin(r)*Math.cos(phi),Math.cos(r)-Math.sin(phi)*Math.sin(p));return [l*180/Math.PI,p*180/Math.PI]})}
-export type EvidencePoint={id:string;name:string;lat:number;lng:number}
-export function readPointEvidence(input:unknown):EvidencePoint[]{
- if(!input||typeof input!=='object'||!('type'in input)||input.type!=='FeatureCollection'||!('features'in input)||!Array.isArray(input.features)||input.features.length>5000)throw new Error('Gunakan GeoJSON FeatureCollection maksimal 5.000 titik.');
- return input.features.map((f,i)=>{const c=f?.geometry?.coordinates;if(f?.type!=='Feature'||f.geometry?.type!=='Point'||!Array.isArray(c)||c.length<2||typeof c[0]!=='number'||typeof c[1]!=='number'||!Number.isFinite(c[0])||!Number.isFinite(c[1])||Math.abs(c[0])>180||Math.abs(c[1])>85)throw new Error(`Geometri titik ${i+1} tidak valid.`);return {id:`p${i+1}`,name:typeof f.properties?.name==='string'?f.properties.name.slice(0,200):`Titik ${i+1}`,lng:c[0],lat:c[1]}})
-}
-export function measureEvidence(origin:{lat:number;lng:number},cameras:EvidencePoint[],pois:EvidencePoint[],radius=150){return {nearestCamera:cameras.length?Math.min(...cameras.map(p=>distanceMeters(origin,p))):null,poiCount:pois.filter(p=>distanceMeters(origin,p)<=radius).length}}
+// Compatibility entry point. Algorithms are implemented in dedicated modules.
+export { eligibility } from './dss/eligibility';
+export type { Choice } from './dss/allocation';
+export { optimize, phasePlan } from './dss/allocation';
+export { perturb } from './dss/weights';
+export { distanceMeters, bufferRing } from './spatial/haversine';
+export type { EvidencePoint } from './spatial/evidence';
+export { readPointEvidence, measureEvidence } from './spatial/evidence';
