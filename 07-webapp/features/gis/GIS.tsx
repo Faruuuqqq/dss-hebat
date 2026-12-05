@@ -2,37 +2,20 @@
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useState, useEffect } from 'react';
-import { Plus, Download, MapPin, CheckCircle2 } from 'lucide-react';
+import { Plus, MapPin, CheckCircle2 } from 'lucide-react';
 import { useWorkspace } from '@/components/workspace/store';
 import { Dialog } from '@/components/workspace/dialog';
 import { LocationEditor } from '@/components/workspace/location-editor';
 import { rupiah } from '@/lib/workspace-demo';
-import { eligibility, readPointEvidence, type EvidencePoint } from '@/lib/decision';
-import { addCandidateSnapshot, topsis, key, emptyCandidate, geojson, type Candidate, type Scenario } from '@/lib/analysis';
-import { display, value, label, download, Intro, Card, Notice, Next, Metric, Steps } from '@/components/workspace/shared';
+import { eligibility } from '@/lib/decision';
+import { addCandidateSnapshot, topsis, key, emptyCandidate, type Candidate, type Scenario } from '@/lib/analysis';
+import { display, label, Intro, Card, Notice, Next, Metric, Steps } from '@/components/workspace/shared';
 const MapView = dynamic(() => import('@/components/workspace/map-view'), { ssr: false, loading: () => <div className="osm-map ws-empty">Memuat peta…</div> });
 export function GIS() {
   const { data, active: s, setData } = useWorkspace(), [mode, setMode] = useState<'explore' | 'results'>('explore'), [filter, setFilter] = useState('active'), [compare, setCompare] = useState(false), [draft, setDraft] = useState<{
     lat: number;
     lng: number;
-  } | null>(null), [picking, setPicking] = useState(false), [edit, setEdit] = useState<Candidate | null>(null), [moveId, setMoveId] = useState<string | null>(null), [cameras, setCameras] = useState<EvidencePoint[]>([]), [pois, setPois] = useState<EvidencePoint[]>([]), [evidenceError, setEvidenceError] = useState('');
-  async function importEvidence(file: File | undefined, kind: 'camera' | 'poi') {
-    if (!file)
-      return;
-    try {
-      if (file.size > 5000000)
-        throw new Error('Maksimal 5 MB.');
-      const points = readPointEvidence(JSON.parse(await file.text()));
-      if (kind === 'camera')
-        setCameras(points);
-      else
-        setPois(points);
-      setEvidenceError('');
-    }
-    catch (e) {
-      setEvidenceError(e instanceof Error ? e.message : 'File tidak valid');
-    }
-  }
+  } | null>(null), [picking, setPicking] = useState(false), [edit, setEdit] = useState<Candidate | null>(null), [moveId, setMoveId] = useState<string | null>(null);
   const t = topsis(s), ranks = Object.fromEntries(t?.discriminating ? t.rows.map(a => [a.id, a.rank]) : []), scores = Object.fromEntries(t?.discriminating ? t.rows.map(a => [a.id, a.score]) : []), activeIds = s.locations.map(a => a.id), blocked = s.locations.filter(a => eligibility(a, s.minC9 ?? 3));
   const masterMode = filter === 'all' || filter === 'reserve';
   const visible = filter === 'all' ? data.locations : filter === 'reserve' ? data.locations.filter(a => !activeIds.includes(a.id)) : filter === 'selected' ? s.locations.filter(a => s.selected.includes(a.id)) : filter === 'attention' ? blocked : s.locations;
@@ -73,9 +56,7 @@ export function GIS() {
   return <>
     <Intro
       title="Peta kandidat CCTV."
-      body="MapLibre + OpenFreeMap · eksplorasi prioritas dan bukti spasial Jatinangor."
-      action={<button className="ws-button ws-outline" onClick={() => download('siprio-lokasi.geojson', JSON.stringify(geojson(rows, masterMode || mode === 'explore' ? {} : ranks, masterMode || mode === 'explore' ? [] : s.selected), null, 2))}>
-        <Download size={16} />GeoJSON</button>}
+      body="MapLibre + OpenFreeMap · eksplorasi lokasi dan prioritas CCTV di Jatinangor."
     />
     <Steps current="/peta" />
     <div className="map-mode33" aria-label="Mode peta">
@@ -221,8 +202,6 @@ export function GIS() {
           setData(d => ({ ...d, active: fresh.id, scenarios: [...d.scenarios, fresh] }));
           setFilter('active');
         }}
-        cameras={cameras}
-        pois={pois}
       />
     </Card>
     <div className="map-next33">
@@ -238,37 +217,6 @@ export function GIS() {
         {mode === 'explore' ? 'Lanjutkan AHP' : 'Rencanakan anggaran'}
       </Next>
     </div>
-    <Card title="Bukti spasial tambahan" sub="Impor titik GeoJSON WGS84 secara lokal; data hanya untuk sesi halaman ini.">
-      <Notice>Gunakan data yang boleh dianalisis. Pengukuran jarak dan POI di popup tidak otomatis menggantikan C7 atau C8.</Notice>
-      <div className="ws-actions">
-        <label className="ws-button ws-outline file21">Impor CCTV eksisting ({cameras.length})<input
-          type="file"
-          accept=".json,.geojson,application/json"
-          onChange={e => {
-            void importEvidence(e.target.files?.[0], 'camera');
-            e.target.value = '';
-          }}
-        />
-        </label>
-        <label className="ws-button ws-outline file21">Impor fasilitas ({pois.length})<input
-          type="file"
-          accept=".json,.geojson,application/json"
-          onChange={e => {
-            void importEvidence(e.target.files?.[0], 'poi');
-            e.target.value = '';
-          }}
-        />
-        </label>
-        <button className="ws-button ws-outline" onClick={() => {
-          setCameras([]);
-          setPois([]);
-          setEvidenceError('');
-        }}>Bersihkan layer</button>
-      </div>
-      {evidenceError && <p role="alert">
-        {evidenceError}
-      </p>}
-    </Card>
     {compare && <CompareLocations s={s} onClose={() => setCompare(false)} />}
     {edit && <LocationEditor
       key={edit.id}
